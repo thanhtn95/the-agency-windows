@@ -378,5 +378,14 @@ fi
 echo ""
 echo "Worktree '$NAME' created successfully!"
 echo ""
-echo "To work in it:"
-echo "  cd $WORKTREE_DIR && claude"
+# A registered agent of the same name is who this worktree is for.
+LAUNCH="claude"
+for _reg in "$WORKTREE_DIR"/.claude/agents/*/"$NAME.md"; do
+    [[ -f "$_reg" ]] && LAUNCH="claude --agent $NAME \"Start from your handoff\""
+done
+# Command Prompt and PowerShell cannot open a Git Bash path such as /d/project.
+command -v cygpath >/dev/null 2>&1 && WORKTREE_DIR="$(cygpath -w "$WORKTREE_DIR")"
+echo "To work in it, open a new terminal in this folder:"
+echo "  $WORKTREE_DIR"
+echo "and run:"
+echo "  $LAUNCH"

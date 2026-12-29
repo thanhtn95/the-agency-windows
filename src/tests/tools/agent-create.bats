@@ -147,6 +147,50 @@ teardown() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Agent types: shared classes and templates
+# ─────────────────────────────────────────────────────────────────────────────
+
+@test "agent-create: accepts an agent class and points the registration at it" {
+    cd "${BATS_TEST_TMPDIR}"
+    mkdir -p agency/agents/tech-lead
+    echo "# Tech Lead" > agency/agents/tech-lead/agent.md
+    run ./agency/tools/agent-create testagent testws --type=tech-lead
+    assert_success
+    grep -q "^@agency/agents/tech-lead/agent.md$" ".claude/agents/testuser/testagent.md"
+    [[ -f "usr/testuser/testagent/testagent-handoff.md" ]]
+    # The class is shared: no per-agent copy
+    [[ ! -d "agency/agents/testagent" ]]
+}
+
+@test "agent-create: template agent's registration imports a file that exists" {
+    cd "${BATS_TEST_TMPDIR}"
+    run ./agency/tools/agent-create testagent testws
+    assert_success
+    grep -q "^@agency/agents/testagent/agent.md$" ".claude/agents/testuser/testagent.md"
+    [[ -f "agency/agents/testagent/agent.md" ]]
+}
+
+@test "agent-create: refuses to overwrite an existing registration" {
+    cd "${BATS_TEST_TMPDIR}"
+    mkdir -p .claude/agents/testuser agency/agents/tech-lead
+    echo "# Tech Lead" > agency/agents/tech-lead/agent.md
+    echo "keep me" > .claude/agents/testuser/testagent.md
+    run ./agency/tools/agent-create testagent testws --type=tech-lead
+    assert_failure
+    grep -q "keep me" .claude/agents/testuser/testagent.md
+}
+
+@test "agent-create: rejects unknown and path-like types" {
+    cd "${BATS_TEST_TMPDIR}"
+    run ./agency/tools/agent-create testagent testws --type=nosuch
+    assert_failure
+    assert_output_contains "Available types"
+    run ./agency/tools/agent-create testagent testws --type=../../usr
+    assert_failure
+    [[ ! -e ".claude/agents/testuser/testagent.md" ]]
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Name validation (Plan 5.1, MAR T1)
 # ─────────────────────────────────────────────────────────────────────────────
 

@@ -4,3 +4,5 @@
 agency/** text=auto eol=lf
 .claude/** text=auto eol=lf
 usr/** text=auto eol=lf
+# Command Prompt needs CRLF in its own scripts.
+agency/**/*.cmd text eol=crlf

@@ -22,7 +22,7 @@ The Agency is an SDLC-style framework that coordinates **multiple AI agents + mu
 
 ### Prerequisites
 
-- **macOS, Linux, or Windows** - on Windows, use Git Bash (see `agency/README-GETTINGSTARTED.md`)
+- **macOS, Linux, or Windows** - on Windows, use Command Prompt or Git Bash (see `agency/README-GETTINGSTARTED.md`)
 - Everything else is installed automatically
 
 ### Step 1: Install The Agency
@@ -73,8 +73,8 @@ claude --agent AGENTNAME [prompt]
 # Create a new workstream
 ./agency/tools/workstream-create my-feature
 
-# Create a new agent
-./agency/tools/agent-create my-feature my-agent
+# Create a new agent in that workstream
+./agency/tools/agent-create my-agent my-feature --type=tech-lead
 
 # Check framework version
 ./agency/tools/agency-version
@@ -173,8 +173,9 @@ tools/                       # CLI tools
 
 1. **Run the tour:** Type `/agency-welcome` in your first session
 2. **Create a workstream:** `./agency/tools/workstream-create my-feature`
-3. **Create an agent:** `./agency/tools/agent-create my-feature my-agent`
-4. **Start working:** `claude --agent my-agent "Build feature X"`
+3. **Create an agent:** `./agency/tools/agent-create my-agent my-feature --type=tech-lead`, then fill in its handoff and commit
+4. **Give it a worktree:** `./agency/tools/worktree-create my-agent`
+5. **Start working:** in `.claude/worktrees/my-agent`, run `claude --agent my-agent "Build feature X"`. To open several agents at once, each in its own window: `./agency/tools/agent-launch agent-1 agent-2`
 
 ## Troubleshooting
 

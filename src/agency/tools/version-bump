@@ -61,14 +61,60 @@ main() {
         exit 0
     fi
 
-    # Parse verbose flag
+    # Handle every option before touching VERSION, so asking for help or the
+    # current version never writes a file.
+    local action="bump" arg
     for arg in "$@"; do
         case $arg in
             --verbose)
                 VERBOSE=true
                 ;;
+            --show|-s)
+                action="show"
+                ;;
+            --help|-h)
+                action="help"
+                break
+                ;;
+            *)
+                log_error "Unknown option: $arg (see --help)" >&2
+                trap - EXIT
+                log_end "$RUN_ID" "failure" 1 0 "Unknown option" 2>/dev/null || true
+                exit 1
+                ;;
         esac
     done
+
+    if [[ "$action" == "help" ]]; then
+        echo "Usage: ./agency/tools/version-bump [--show|--help|--verbose]"
+        echo ""
+        echo "Increments the build number with today's date prefix."
+        echo ""
+        echo "Format: YYYY-MM-DD-BUILDNUMBER"
+        echo "Example: 2026-01-09-000042"
+        echo ""
+        echo "Options:"
+        echo "  --show, -s      Show current version"
+        echo "  --verbose       Show detailed output"
+        echo "  --help, -h      Show this help"
+        trap - EXIT
+        log_end "$RUN_ID" "success" 0 0 "Help displayed" 2>/dev/null || true
+        exit 0
+    fi
+
+    if [[ "$action" == "show" ]]; then
+        if [ ! -f "$VERSION_FILE" ]; then
+            log_error "No VERSION file yet. Run version-bump to create it." >&2
+            trap - EXIT
+            log_end "$RUN_ID" "failure" 1 0 "No VERSION file" 2>/dev/null || true
+            exit 1
+        fi
+        tr -d '[:space:]' < "$VERSION_FILE"
+        echo ""
+        trap - EXIT
+        log_end "$RUN_ID" "success" 0 0 "Showed version" 2>/dev/null || true
+        exit 0
+    fi
 
     # Get current version
     if [ ! -f "$VERSION_FILE" ]; then
@@ -77,37 +123,6 @@ main() {
     fi
 
     CURRENT_VERSION=$(cat "$VERSION_FILE" | tr -d '[:space:]')
-
-    # Parse arguments
-    case "${1:-}" in
-        --show|-s)
-            echo "$CURRENT_VERSION"
-            trap - EXIT
-            log_end "$RUN_ID" "success" 0 0 "Showed version" 2>/dev/null || true
-            exit 0
-            ;;
-        --help|-h)
-            echo "Usage: ./agency/tools/version-bump [--show|--help|--verbose]"
-            echo ""
-            echo "Increments the build number with today's date prefix."
-            echo ""
-            echo "Format: YYYY-MM-DD-BUILDNUMBER"
-            echo "Example: 2026-01-09-000042"
-            echo ""
-            echo "Options:"
-            echo "  --show, -s      Show current version"
-            echo "  --verbose       Show detailed output"
-            echo "  --help, -h      Show this help"
-            echo ""
-            echo "Current version: $CURRENT_VERSION"
-            trap - EXIT
-            log_end "$RUN_ID" "success" 0 0 "Help displayed" 2>/dev/null || true
-            exit 0
-            ;;
-        --verbose)
-            # Already handled above, continue to bump
-            ;;
-    esac
 
     # Parse current version to extract build number
     # Format: YYYY-MM-DD-BUILD

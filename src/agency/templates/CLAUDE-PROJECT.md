@@ -42,7 +42,7 @@ Default agent classes available via `/agent-create` and Claude Code subagent aut
 
 - **captain** — coordination, dispatch routing, quality gates, PR lifecycle
 
-Additional classes available in `agency/agents/` (tech-lead, reviewer-code, reviewer-security, reviewer-design, reviewer-test, reviewer-scorer, designex, devex, iscp, etc.). Register with `./agency/tools/agent-create <name> <workstream>` as needed.
+Additional classes available in `agency/agents/` (tech-lead, reviewer-code, reviewer-security, reviewer-design, reviewer-test, reviewer-scorer, designex, devex, iscp, etc.). Register with `./agency/tools/agent-create <name> <workstream> --type=<class>` as needed.
 
 ## Methodology
 

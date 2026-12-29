@@ -8,6 +8,8 @@ Add a frontend app to an existing workstream. Fills the gap where a workstream e
 
 Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + workstream + port), the **PROVIDER** is the starter pack at `agency/templates/starter-packs/<type>/`.
 
+**Who runs this:** the workstream's agent, in its worktree. It writes application code, so the captain does not run it on the main checkout. If the workstream has no agent yet, use `/workstream-create` first.
+
 ## Arguments
 
 - $ARGUMENTS: `<name>` — kebab-case app name (becomes `apps/<name>/`). Followed by:

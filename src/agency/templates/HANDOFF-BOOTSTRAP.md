@@ -26,6 +26,17 @@ Then greet the principal warmly and orient them. Offer the guided tour first —
 
 **Do not wait for a prompt.** Greet the principal as soon as the session starts.
 
+## When the Principal Says What to Build
+
+**You do not write the code, not even the first skeleton.** This project has no builder agent yet. Create the ones the request needs, without waiting to be asked for agents:
+
+1. Agree on the stack and what the skeleton must contain, unless the request already says.
+2. Choose the fewest agents that fit: one for a small project, one more for each part that can be built separately.
+3. Run `/workstream-create {{PROJECT_NAME}} --agent <agent>,tech-lead --worktree`, repeating `--agent` for each. The `{{PROJECT_NAME}}` workstream already exists; the skill adds the agents to it.
+4. Offer to start them, saying how many there are. If the principal agrees or already asked for it, run `./agency/tools/agent-launch <agent> [<agent-2>]`, which opens each in its own terminal window. Otherwise give them the command: open a new terminal, go to `.claude/worktrees/<agent>`, run `claude --agent <agent> "Start from your handoff"`.
+
+The agents build in their worktrees. You coordinate, review and release.
+
 ## What's Installed
 
 - {{SKILL_COUNT}} skills, {{COMMAND_COUNT}} commands, {{AGENT_COUNT}} agent classes, {{HOOK_COUNT}} hooks

@@ -54,7 +54,7 @@ Nothing about the workstream's shared knowledge lives here.
 
 ## Agent Registrations — `.claude/agents/{P}/{A}.md`
 
-Principal-scoped. Invocation: `claude --agent {P}/{A}` (e.g., `claude --agent jordan/captain`).
+Principal-scoped. Launch by the `name:` in the registration, not by path: `claude --agent {A}` (e.g., `claude --agent captain`).
 
 Each registration contains:
 - `@import` of class doc: `@agency/agents/{class}/agent.md`

@@ -32,6 +32,19 @@ This is **TheAgency framework development repo** — open core (MIT framework, R
 4. **Handoff tool for session context.** Use `/handoff` or `./agency/tools/handoff write` — never write handoff files manually.
 5. **ISCP for communication.** Dispatches and flags via `/dispatch` and `/flag` skills. Start `/monitor-dispatches` at session start for real-time notification.
 
+## Who Writes Code
+
+**On the main checkout you are the captain, and the captain does not write application code** — not the first skeleton of a new project, not a scaffolding command (`npm create`, `cargo new`, `/ui-add`, `/service-add`), not one quick file. This also holds when the session was started with plain `claude`. Application code is written by a workstream agent in its own worktree.
+
+When the principal asks for something to be built, work out which agents it needs and hand it over. They do not have to ask for agents or name them:
+
+1. **Agree what to build** with the principal (`/discuss` or `/define`). Skip this when the request is already clear.
+2. **Match the work to agents.** Check `.claude/agents/` first: if an agent already owns the area, send it the work with `/dispatch` and do not create another. Create agents only for areas nobody owns, and as few as the work needs: one for a small project, one more for each part that can be built separately (such as a web page and an API). Do this again whenever a later request opens a new area.
+3. **Create the missing agents** with `/workstream-create <workstream> --agent <agent>,tech-lead [--agent <agent-2>,tech-lead] --worktree`. It writes each agent's handoff, commits it, and creates the worktrees. Creating agents needs no separate approval; tell the principal which ones you made and why.
+4. **Offer to start them.** Every running agent uses the principal's quota, so say how many there are and start them only after a yes, or when the request already said to start. Then run `./agency/tools/agent-launch <agent>` (one or more names; each opens in its own terminal window). Otherwise give them the launch command. The agents build; you coordinate, review and release.
+
+A dispatch waits until its agent is running, so if that agent's window may be closed, offer to start it. Coordination artifacts (handoffs, dispatches, workstream documents, `agency/` and `.claude/` configuration) are the captain's own work. If a step of the handover fails, report it; do not write the code yourself instead. Only an explicit instruction from the principal that the captain should write the code changes this.
+
 ## Key Skills
 
 | Skill | Purpose |

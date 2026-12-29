@@ -68,7 +68,8 @@ show_help() {
     echo "  ./agency/tools/figma-diff home-desktop.png http://localhost:3000 --viewport=1920x1080"
     echo ""
     echo "Dependencies:"
-    echo "  - Puppeteer/Playwright for screenshots (via ./agency/tools/browser)"
+    echo "  - Google Chrome, Microsoft Edge or Chromium for screenshots. If it is not in a"
+    echo "    standard place, set AGENCY_BROWSER to its full path."
     echo "  - ImageMagick for image comparison (optional)"
 }
 
@@ -136,7 +137,7 @@ fi
 VIEWPORT_WIDTH=$(echo "$VIEWPORT" | cut -d'x' -f1)
 VIEWPORT_HEIGHT=$(echo "$VIEWPORT" | cut -d'x' -f2)
 
-if [[ -z "$VIEWPORT_WIDTH" || -z "$VIEWPORT_HEIGHT" ]]; then
+if [[ ! "$VIEWPORT" =~ ^[0-9]+x[0-9]+$ ]]; then
     log_error "Invalid viewport format. Use WIDTHxHEIGHT (e.g., 1440x900)"
     exit 1
 fi
@@ -148,6 +149,88 @@ mkdir -p "$OUTPUT_DIR"
 TIMESTAMP=$(date '+%Y-%m-%d-%H%M%S')
 COMPARISON_DIR="$OUTPUT_DIR/$TIMESTAMP"
 mkdir -p "$COMPARISON_DIR"
+
+# Print the path of an installed Chrome, Edge or Chromium; fail if there is none.
+find_browser() {
+    if [[ -n "${AGENCY_BROWSER:-}" ]]; then
+        [[ -x "$AGENCY_BROWSER" ]] || return 1
+        echo "$AGENCY_BROWSER"
+        return 0
+    fi
+
+    local name base candidate
+    for name in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge; do
+        if command -v "$name" > /dev/null 2>&1; then
+            command -v "$name"
+            return 0
+        fi
+    done
+
+    for candidate in \
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" \
+        "/Applications/Chromium.app/Contents/MacOS/Chromium"; do
+        if [[ -x "$candidate" ]]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+
+    # Windows. Bash cannot read a variable named "ProgramFiles(x86)" directly.
+    for base in "${PROGRAMFILES:-}" "$(printenv 'ProgramFiles(x86)' || true)" "${LOCALAPPDATA:-}"; do
+        [[ -n "$base" ]] || continue
+        for name in Google/Chrome/Application/chrome.exe Microsoft/Edge/Application/msedge.exe; do
+            candidate="${base//\\//}/$name"
+            if [[ -x "$candidate" ]]; then
+                echo "$candidate"
+                return 0
+            fi
+        done
+    done
+    return 1
+}
+
+# A Windows browser needs Windows paths.
+native_path() {
+    if command -v cygpath > /dev/null 2>&1; then
+        cygpath -w "$1"
+    else
+        echo "$1"
+    fi
+}
+
+# take_screenshot <url> <file>: succeeds only if a non-empty image was written.
+take_screenshot() {
+    local url="$1" file="$2" browser profile
+    if ! browser=$(find_browser); then
+        log_error "No browser found. Install Chrome or Edge, or set AGENCY_BROWSER to its full path." >&2
+        return 1
+    fi
+
+    # The browser would otherwise save a picture of its own "can't connect" page.
+    case "$url" in
+        http://*|https://*)
+            if ! curl -fsSL -o /dev/null --max-time 20 "$url"; then
+                log_error "URL not accessible: $url" >&2
+                return 1
+            fi
+            ;;
+    esac
+
+    # A throwaway profile keeps this apart from the browser the user has open.
+    profile=$(mktemp -d)
+    "$browser" --headless=new --disable-gpu --no-first-run --no-default-browser-check \
+        --hide-scrollbars --force-device-scale-factor=1 --virtual-time-budget=5000 \
+        --user-data-dir="$(native_path "$profile")" \
+        --window-size="${VIEWPORT_WIDTH},${VIEWPORT_HEIGHT}" \
+        --screenshot="$(native_path "$file")" "$url" > /dev/null 2>&1 || true
+    rm -rf "$profile" 2>/dev/null || true
+
+    if [[ ! -s "$file" ]]; then
+        log_error "The browser did not produce a screenshot: $browser" >&2
+        return 1
+    fi
+}
 
 main() {
     # Trap unexpected exits
@@ -175,43 +258,15 @@ log_step "Taking screenshot of $URL..."
 
 SCREENSHOT_PATH="$COMPARISON_DIR/screenshot.png"
 
-# Check if browser tool exists
-if [[ -x "$PROJECT_ROOT/agency/tools/browser" ]]; then
-    # Use browser tool if available
-    "$PROJECT_ROOT/agency/tools/browser" screenshot "$URL" \
-        --output="$SCREENSHOT_PATH" \
-        --viewport="${VIEWPORT_WIDTH}x${VIEWPORT_HEIGHT}" 2>/dev/null || {
-        log_warn "Browser tool screenshot failed, trying fallback..."
-        # Fallback to curl for basic URL check
-        if curl -s -o /dev/null -w "%{http_code}" "$URL" | grep -q "200"; then
-            log_warn "URL is accessible but screenshot requires browser tool"
-            echo "Manual screenshot required. Please:"
-            echo "  1. Open $URL in browser"
-            echo "  2. Set viewport to ${VIEWPORT_WIDTH}x${VIEWPORT_HEIGHT}"
-            echo "  3. Take screenshot"
-            echo "  4. Save to $SCREENSHOT_PATH"
-        else
-            log_error "URL not accessible: $URL"
-        fi
-    }
-else
-    log_warn "Browser tool not available at $PROJECT_ROOT/agency/tools/browser"
+local screenshot_ok=true
+if ! take_screenshot "$URL" "$SCREENSHOT_PATH"; then
+    screenshot_ok=false
     echo ""
-    echo "To take screenshot manually:"
-    echo "  1. Open $URL in browser"
-    echo "  2. Set viewport to ${VIEWPORT_WIDTH}x${VIEWPORT_HEIGHT}"
-    echo "  3. Take screenshot and save to: $SCREENSHOT_PATH"
+    echo "To take the screenshot manually:"
+    echo "  1. Open $URL in a browser"
+    echo "  2. Set the viewport to ${VIEWPORT_WIDTH}x${VIEWPORT_HEIGHT}"
+    echo "  3. Save the screenshot to: $SCREENSHOT_PATH"
     echo ""
-
-    # Try to check if URL is at least accessible
-    if command -v curl &> /dev/null; then
-        HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$URL" 2>/dev/null || echo "000")
-        if [[ "$HTTP_CODE" == "200" ]]; then
-            log_info "URL is accessible (HTTP $HTTP_CODE)"
-        else
-            log_warn "URL returned HTTP $HTTP_CODE"
-        fi
-    fi
 fi
 
 # Generate comparison report
@@ -330,9 +385,17 @@ else
         log_warn "ImageMagick not installed - pixel diff not generated"
         echo ""
         echo "To enable automated pixel diff:"
-        echo "  brew install imagemagick"
+        echo "  Install ImageMagick (https://imagemagick.org)"
     fi
 fi
+
+    if [[ "$screenshot_ok" != "true" ]]; then
+        echo "Comparison not finished: the screenshot is missing."
+        echo "The mockup and a blank checklist are in: $COMPARISON_DIR/"
+        trap - EXIT
+        log_end "$RUN_ID" "failure" 1 0 "No screenshot" 2>/dev/null || true
+        exit 1
+    fi
 
     echo ""
     echo -e "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"

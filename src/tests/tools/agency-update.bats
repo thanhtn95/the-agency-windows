@@ -121,6 +121,44 @@ EOF
     [[ "$output" == *"Agency Update"* ]] || [[ "$output" == *"From:"* ]]
 }
 
+@test "agency update: an older project's agent worktree neither blocks nor gets committed" {
+    local root
+    root=$(setup_update_fixture)
+    cd "$root/target"
+    git config user.name t
+    git config user.email t@t
+    mkdir -p "$root/source/agency/templates"
+    cp "${REPO_ROOT}"/agency/templates/git{ignore,attributes}-framework "$root/source/agency/templates/"
+    # Real projects track files here; without any, git reports only "?? .claude/"
+    mkdir -p .claude/skills/demo agency/tools/lib
+    echo x > .claude/skills/demo/SKILL.md
+    echo x > agency/tools/lib/yaml_lite.py
+    # A framework block from before worktrees were ignored, with Windows line
+    # endings, no final newline, and a rule of the project's own.
+    printf '# --- The Agency framework-managed ignores ---\r\n.claude/logs/\r\nmine/' > .gitignore
+    printf '# Agency framework-managed line endings\nagency/** text=auto eol=lf\n' > .gitattributes
+    git add -A
+    git commit --quiet -m old --no-verify
+    git worktree add -q -b web .claude/worktrees/web
+    mkdir -p agency/tools/lib/__pycache__
+    echo x > agency/tools/lib/__pycache__/yaml_lite.pyc
+
+    AGENCY_SOURCE="$root/source" run_agency update "$root/target"
+    [[ "$output" != *"uncommitted framework file"* ]]
+    [[ -z "$(git ls-files .claude/worktrees agency/tools/lib/__pycache__)" ]]
+    [[ -z "$(git status --porcelain -- agency .claude .gitignore .gitattributes)" ]]
+    tr -d '\r' < .gitignore | grep -qx 'mine/'
+    [[ "$(tr -d '\r' < .gitignore | grep -cx '.claude/logs/')" -eq 1 ]]
+    [[ "$(grep -cx '.claude/worktrees/' .gitignore)" -eq 1 ]]
+    grep -qxF 'agency/**/*.cmd text eol=crlf' .gitattributes
+
+    # Running it again adds nothing.
+    cp .gitignore "$root/before"
+    AGENCY_SOURCE="$root/source" run_agency update "$root/target"
+    [[ "$output" != *"uncommitted framework file"* ]]
+    cmp .gitignore "$root/before"
+}
+
 @test "agency update: dry-run skips dirty-tree gate" {
     local root
     root=$(setup_update_fixture)

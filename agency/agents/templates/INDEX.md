@@ -5,11 +5,14 @@ Pre-defined templates for specialized agent types.
 ## Usage
 
 ```bash
-./agency/tools/agent-create <name> <workstream> [--type=<template>]
+./agency/tools/agent-create <name> <workstream> [--type=<type>]
+
+# <type> is a template from this directory, or a class such as tech-lead
+# (any agency/agents/<type>/agent.md). --list-types shows both.
 
 # Examples:
-./agency/tools/agent-create my-ui web --type=ux-dev
-./agency/tools/agent-create ds-extractor design --type=design-system
+./agency/tools/agent-create web-lead web --type=tech-lead
+./agency/tools/agent-create checker web --type=tester
 ./agency/tools/agent-create backend api                    # Uses generic (default)
 ```
 

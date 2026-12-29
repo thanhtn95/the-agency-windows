@@ -55,6 +55,46 @@ run_agency() {
     [[ -d "$tmpdir/.claude" ]]
 }
 
+@test "agency init: a new project can hand its first skeleton to an agent" {
+    # The captain coded the skeleton itself because no other agent could be made.
+    local dir="${BATS_TEST_TMPDIR}/test-handover"
+    mkdir -p "$dir"
+    git -C "$dir" init -b main 2>/dev/null
+    git -C "$dir" config user.email "test@test.invalid"
+    git -C "$dir" config user.name "test"
+    run_agency init "$dir" --principal testkim
+    assert_success
+    grep -q "do not write application code" "$dir/.claude/agents/testkim/captain.md"
+    grep -q "Who Writes Code" "$dir/agency/CLAUDE-THEAGENCY.md"
+
+    cd "$dir"
+    run ./agency/tools/agent-create web test-handover --type=tech-lead
+    assert_success
+    run ./agency/tools/agent-create helper test-handover
+    assert_success
+    git add .claude usr agency
+    git commit -q -m "agents"
+    AGENCY_PROJECT_ROOT="$dir" run ./agency/tools/worktree-create web
+    assert_success
+    assert_output_contains "claude --agent web"
+    [[ -f .claude/worktrees/web/.claude/agents/testkim/web.md ]]
+    [[ -f .claude/worktrees/web/usr/testkim/web/web-handoff.md ]]
+    # The worktree must not show up as an untracked file on the main checkout
+    [[ -z "$(git status --porcelain -- .claude)" ]]
+}
+
+@test "agency.cmd: runs the CLI from Command Prompt" {
+    command -v cmd.exe >/dev/null 2>&1 || skip "Windows only"
+    local tool
+    tool="$(cygpath -w "${TOOLS_DIR}/agency.cmd")"
+    MSYS_NO_PATHCONV=1 run cmd.exe /d /c "$tool" help
+    assert_success
+    assert_output_contains "The Agency CLI"
+    MSYS_NO_PATHCONV=1 run cmd.exe /d /c "$tool" nosuch
+    assert_failure
+    assert_output_contains "Unknown command"
+}
+
 @test "agency init: records the repo name only when there is no git remote" {
     local dir
     for dir in test-local test-remote; do

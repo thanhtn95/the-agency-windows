@@ -1,21 +1,24 @@
 #!/bin/bash
 # Create a new agent identity
 #
-# Usage: ./agency/tools/agent-create <agentname> <workstream> [--type=<template>] [--description=<text>] [--seeds=<path>]
+# Usage: ./agency/tools/agent-create <agentname> <workstream> [--type=<type>] [--description=<text>] [--seeds=<path>]
 #
 # Many-to-one mapping: Multiple agents can work on the same workstream
 # Agent name may differ from workstream name
 #
 # Options:
-#   --type=<template>       Use a specific agent template (default: generic)
+#   --type=<type>           Agent class (agency/agents/<type>/agent.md, e.g. tech-lead)
+#                           or template (agency/agents/templates/<type>/). Default: generic
 #   --description=<text>    Description for the agent (used in agent.md and Claude Code registration)
 #   --seeds=<path>          Path to seed files directory (added as reference in agent.md)
 #   --verbose               Show detailed logging
 #
 # Creates:
-#   agency/agents/{agentname}/
-#     - agent.md, IDEAS.md, ONBOARDING.md
-#     - backups/, logs/
+#   .claude/agents/{principal}/{agentname}.md   - Claude Code registration
+#   usr/{principal}/{agentname}/                - workspace and bootstrap handoff
+#   agency/agents/{agentname}/                  - template types only: the agent's own
+#     agent.md, IDEAS.md, ONBOARDING.md, backups/, logs/. A class type is shared,
+#     so its registration points at the class file instead.
 
 set -euo pipefail
 
@@ -64,6 +67,18 @@ sanitize_interpolation() {
     printf '%s' "$1" | tr '\n' ' ' | sed 's/---//g'
 }
 
+# List every value --type accepts: templates, then classes.
+list_types() {
+    local entry
+    for entry in "$TEMPLATE_DIR"/*/; do
+        [[ -d "$entry" ]] && echo "  - $(basename "$entry")"
+    done
+    for entry in "$PROJECT_ROOT"/agency/agents/*/agent.md; do
+        [[ -f "$entry" ]] && echo "  - $(basename "$(dirname "$entry")") (class)"
+    done
+    return 0
+}
+
 # Version check
 if [[ "${1:-}" == "--version" || "${1:-}" == "-v" ]]; then
     echo "agent-create $TOOL_VERSION"
@@ -74,54 +89,36 @@ fi
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
     echo "agent-create - Create a new agent identity"
     echo ""
-    echo "Usage: ./agency/tools/agent-create <agentname> <workstream> [--type=<template>] [--description=<text>] [--seeds=<path>] [--verbose]"
+    echo "Usage: ./agency/tools/agent-create <agentname> <workstream> [--type=<type>] [--description=<text>] [--seeds=<path>] [--verbose]"
     echo ""
     echo "Arguments:"
     echo "  agentname     Name for the new agent"
     echo "  workstream    Workstream the agent belongs to (must exist)"
     echo ""
     echo "Options:"
-    echo "  --type=<template>       Use a specific agent template (default: generic)"
+    echo "  --type=<type>           Agent class or template to use (default: generic)"
     echo "  --description=<text>    Description for the agent (used in agent.md and Claude Code agent)"
     echo "  --seeds=<path>          Path to seed files directory (added as reference in agent.md)"
-    echo "  --list-types            List available agent templates"
+    echo "  --list-types            List available agent types"
     echo "  --verbose               Show detailed logging"
     echo "  --version, -v           Show version"
     echo "  --help, -h              Show this help"
     echo ""
     echo "Examples:"
     echo "  ./agency/tools/agent-create agent-manager agents"
-    echo "  ./agency/tools/agent-create ui-specialist web --type=ux-dev"
+    echo "  ./agency/tools/agent-create web-lead web --type=tech-lead"
     echo "  ./agency/tools/agent-create backend-dev api --type=generic --description='Backend development specialist'"
     echo "  ./agency/tools/agent-create researcher research --seeds=usr/{principal}/researcher/"
     echo ""
-    echo "Available templates:"
-    if [[ -d "$TEMPLATE_DIR" ]]; then
-        for dir in "$TEMPLATE_DIR"/*/; do
-            if [[ -d "$dir" ]]; then
-                type_name=$(basename "$dir")
-                echo "  - $type_name"
-            fi
-        done
-    else
-        echo "  (none - template directory not found)"
-    fi
+    echo "Available types:"
+    list_types
     exit 0
 fi
 
 # List types
 if [[ "${1:-}" == "--list-types" ]]; then
-    echo "Available agent templates:"
-    if [[ -d "$TEMPLATE_DIR" ]]; then
-        for dir in "$TEMPLATE_DIR"/*/; do
-            if [[ -d "$dir" ]]; then
-                type_name=$(basename "$dir")
-                echo "  - $type_name"
-            fi
-        done
-    else
-        echo "  (none - template directory not found)"
-    fi
+    echo "Available agent types (templates and classes):"
+    list_types
     exit 0
 fi
 
@@ -162,16 +159,16 @@ done
 if [ -z "$AGENTNAME" ] || [ -z "$WORKSTREAM" ]; then
   log_error "Missing required arguments"
   echo ""
-  echo "Usage: ./agency/tools/agent-create <agentname> <workstream> [--type=<template>] [--description=<text>] [--seeds=<path>] [--verbose]"
+  echo "Usage: ./agency/tools/agent-create <agentname> <workstream> [--type=<type>] [--description=<text>] [--seeds=<path>] [--verbose]"
   echo ""
   echo "Examples:"
   echo "  ./agency/tools/agent-create agent-manager agents"
-  echo "  ./agency/tools/agent-create ui-specialist web --type=ux-dev"
+  echo "  ./agency/tools/agent-create web-lead web --type=tech-lead"
   echo ""
   echo "Note: Workstream must exist first. Create with:"
   echo "  ./agency/tools/workstream-create <name>"
   echo ""
-  echo "Run with --list-types to see available templates."
+  echo "Run with --list-types to see available types."
   exit 1
 fi
 
@@ -179,6 +176,7 @@ DIR="agency/agents/$AGENTNAME"
 WORKSTREAM_DIR="agency/workstreams/$WORKSTREAM"
 TIMESTAMP=$(./agency/tools/now 2>/dev/null || date '+%Y-%m-%d %H:%M')
 AGENT_TEMPLATE_DIR="$TEMPLATE_DIR/$AGENT_TYPE"
+CLASS_FILE="agency/agents/$AGENT_TYPE/agent.md"
 
 # Resolve principal from agency.yaml (not raw $USER)
 # _pr_resolve sets AGENCY_PRINCIPAL env var, does not print to stdout
@@ -189,62 +187,8 @@ if type _pr_resolve &>/dev/null; then
 fi
 PRINCIPAL="${PRINCIPAL:-$(whoami | tr '[:upper:]' '[:lower:]')}"
 
-# Main function
-main() {
-    # Trap unexpected exits
-    trap 'log_end "$RUN_ID" "failure" $? 0 "Unexpected exit" 2>/dev/null || true' EXIT
-
-    RUN_ID=$(log_start "agent-create" "$@" 2>/dev/null) || true
-    echo "agent-create [run: ${RUN_ID:-none}]"
-
-    # Validate agent name (MAR S2 — path traversal prevention)
-    if type _validate_name &>/dev/null; then
-        _validate_name "$AGENTNAME" "agent" || {
-            log_error "Invalid agent name: $AGENTNAME (must match [a-z0-9][a-z0-9_-]*, max 32 chars)"
-            trap - EXIT
-            exit 1
-        }
-    elif [[ ! "$AGENTNAME" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || [[ ${#AGENTNAME} -gt 32 ]]; then
-        log_error "Invalid agent name: $AGENTNAME"
-        trap - EXIT
-        exit 1
-    fi
-
-    # Check agent doesn't exist
-    if [ -d "$DIR" ]; then
-      log_error "Agent '$AGENTNAME' already exists at $DIR"
-      trap - EXIT
-      log_end "$RUN_ID" "failure" 1 0 "Agent already exists"
-      exit 1
-    fi
-
-    # Check workstream exists
-    if [ ! -d "$WORKSTREAM_DIR" ]; then
-      log_error "Workstream '$WORKSTREAM' doesn't exist at $WORKSTREAM_DIR"
-      echo ""
-      echo "Create workstream first: ./agency/tools/workstream-create $WORKSTREAM"
-      trap - EXIT
-      log_end "$RUN_ID" "failure" 1 0 "Workstream not found"
-      exit 1
-    fi
-
-    # Check template exists
-    if [ ! -d "$AGENT_TEMPLATE_DIR" ]; then
-      log_error "Agent template '$AGENT_TYPE' not found at $AGENT_TEMPLATE_DIR"
-      echo ""
-      echo "Available templates:"
-      for dir in "$TEMPLATE_DIR"/*/; do
-          if [[ -d "$dir" ]]; then
-              type_name=$(basename "$dir")
-              echo "  - $type_name"
-          fi
-      done
-      trap - EXIT
-      log_end "$RUN_ID" "failure" 1 0 "Template not found"
-      exit 1
-    fi
-
-    log_step "Creating agent: $AGENTNAME (workstream: $WORKSTREAM, type: $AGENT_TYPE)"
+# Give a template-type agent its own agency/agents/<name>/ directory.
+render_template() {
     mkdir -p "$DIR/backups/latest"
     mkdir -p "$DIR/backups/archive"
     mkdir -p "$DIR/logs"
@@ -301,6 +245,134 @@ EOF
 | Date | Tool | Command | Reason | Outcome |
 |------|------|---------|--------|---------|
 EOF
+}
+
+# Main function
+main() {
+    # Trap unexpected exits
+    trap 'log_end "$RUN_ID" "failure" $? 0 "Unexpected exit" 2>/dev/null || true' EXIT
+
+    RUN_ID=$(log_start "agent-create" "$@" 2>/dev/null) || true
+    echo "agent-create [run: ${RUN_ID:-none}]"
+
+    # Validate agent name (MAR S2 — path traversal prevention)
+    if type _validate_name &>/dev/null; then
+        _validate_name "$AGENTNAME" "agent" || {
+            log_error "Invalid agent name: $AGENTNAME (must match [a-z0-9][a-z0-9_-]*, max 32 chars)"
+            trap - EXIT
+            exit 1
+        }
+    elif [[ ! "$AGENTNAME" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || [[ ${#AGENTNAME} -gt 32 ]]; then
+        log_error "Invalid agent name: $AGENTNAME"
+        trap - EXIT
+        exit 1
+    fi
+
+    # The type becomes a path, so hold it to the same rule as a name.
+    if [[ ! "$AGENT_TYPE" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+        log_error "Invalid agent type: $AGENT_TYPE"
+        trap - EXIT
+        exit 1
+    fi
+
+    # A template is copied into the agent's own agent.md; a class is shared and
+    # referenced where it is. ROLE_FILE is whichever one describes this agent.
+    local ROLE_FILE USES_CLASS=false
+    if [[ -d "$AGENT_TEMPLATE_DIR" ]]; then
+        ROLE_FILE="$DIR/agent.md"
+    else
+        ROLE_FILE="$CLASS_FILE"
+        USES_CLASS=true
+    fi
+    local CLAUDE_AGENTS_DIR=".claude/agents/${PRINCIPAL}"
+    local REGISTRATION="$CLAUDE_AGENTS_DIR/${AGENTNAME}.md"
+
+    # Check agent doesn't exist. With a class, $DIR may be a class directory of
+    # the same name (agent "tech-lead" of class tech-lead), so only the
+    # registration counts.
+    local EXISTING=""
+    if [[ -f "$REGISTRATION" ]]; then
+        EXISTING="$REGISTRATION"
+    elif [[ "$USES_CLASS" == "false" && -d "$DIR" ]]; then
+        EXISTING="$DIR"
+    fi
+    if [[ -n "$EXISTING" ]]; then
+      log_error "Agent '$AGENTNAME' already exists at $EXISTING"
+      trap - EXIT
+      log_end "$RUN_ID" "failure" 1 0 "Agent already exists"
+      exit 1
+    fi
+
+    # Check workstream exists
+    if [ ! -d "$WORKSTREAM_DIR" ]; then
+      log_error "Workstream '$WORKSTREAM' doesn't exist at $WORKSTREAM_DIR"
+      echo ""
+      echo "Create workstream first: ./agency/tools/workstream-create $WORKSTREAM"
+      trap - EXIT
+      log_end "$RUN_ID" "failure" 1 0 "Workstream not found"
+      exit 1
+    fi
+
+    # Check the type exists
+    if [[ "$USES_CLASS" == "true" && ! -f "$CLASS_FILE" ]]; then
+      log_error "Agent type '$AGENT_TYPE' not found: no template at $AGENT_TEMPLATE_DIR and no class at $CLASS_FILE"
+      echo ""
+      echo "Available types:"
+      list_types
+      trap - EXIT
+      log_end "$RUN_ID" "failure" 1 0 "Type not found"
+      exit 1
+    fi
+
+    log_step "Creating agent: $AGENTNAME (workstream: $WORKSTREAM, type: $AGENT_TYPE)"
+    [[ "$USES_CLASS" == "true" ]] || render_template
+
+    # Register with Claude Code if .claude/ directory exists
+    # D42-R3: principal-scoped registrations at .claude/agents/{P}/{A}.md
+    if [[ -d ".claude" ]]; then
+        mkdir -p "$CLAUDE_AGENTS_DIR"
+
+        # Determine description for Claude Code agent
+        if [[ -n "$DESCRIPTION" ]]; then
+            CC_DESCRIPTION="$DESCRIPTION"
+        else
+            CC_DESCRIPTION="Agency agent for the ${WORKSTREAM} workstream"
+        fi
+
+        # macOS bash 3.2 lacks ${VAR^^} — use tr for uppercase
+        local ws_upper agent_upper
+        ws_upper=$(echo "$WORKSTREAM" | tr '[:lower:]' '[:upper:]' | tr '-' '-')
+        agent_upper=$(echo "$AGENTNAME" | tr '[:lower:]' '[:upper:]' | tr '-' '-')
+
+        cat > "$REGISTRATION" << CCEOF
+---
+name: ${AGENTNAME}
+description: "${CC_DESCRIPTION}"
+model: opus
+---
+
+@${ROLE_FILE}
+@agency/workstreams/${WORKSTREAM}/CLAUDE-${ws_upper}.md
+@usr/${PRINCIPAL}/${AGENTNAME}/CLAUDE-${agent_upper}.md
+
+**On startup, immediately do these in order:**
+
+1. Read \`${ROLE_FILE}\` — your role and responsibilities
+2. Read \`usr/${PRINCIPAL}/${AGENTNAME}/${AGENTNAME}-handoff.md\` — your current state and next action
+3. Check ISCP: \`dispatch list\` and \`flag list\` — process any unread items before other work
+4. Check cross-repo: \`./agency/tools/collaboration check\` — process any unread cross-repo dispatches
+5. Follow the "Next Action" in your handoff. Do not wait for a prompt — act on startup.
+
+**If your handoff contains TODO: placeholders,** report to the captain:
+> "Bootstrap handoff incomplete for ${AGENTNAME} — needs captain to run /discuss for workstream ${WORKSTREAM}."
+
+**Reference (read on demand, not every startup):**
+- \`agency/workstreams/${WORKSTREAM}/KNOWLEDGE.md\` — workstream knowledge
+
+**Tool usage:** All Agency tools work from ANY directory including worktrees. Never prefix with \`cd /path/to/main-repo &&\`. Use \`./agency/tools/\` (relative paths).
+CCEOF
+        verbose_echo "Registered Claude Code agent: $REGISTRATION"
+    fi
 
     # Auto-detect seed files from principal sandbox
     if [[ -z "$SEEDS_PATH" ]]; then
@@ -315,66 +387,17 @@ EOF
         done
     fi
 
-    # Append Seed Files section to agent.md if seeds path is set
-    if [[ -n "$SEEDS_PATH" ]]; then
-        cat >> "$DIR/agent.md" << SEEDEOF
+    # Append Seed Files section to the agent's own file; a class file is shared
+    local SEEDS_FILE="$DIR/agent.md"
+    [[ "$USES_CLASS" == "true" ]] && SEEDS_FILE="$REGISTRATION"
+    if [[ -n "$SEEDS_PATH" && -f "$SEEDS_FILE" ]]; then
+        cat >> "$SEEDS_FILE" << SEEDEOF
 
 ## Seed Files
 
 - \`${SEEDS_PATH}\` - Seed files and reference material for this agent
 SEEDEOF
         verbose_echo "Added seed files reference: $SEEDS_PATH"
-    fi
-
-    # Register with Claude Code if .claude/ directory exists
-    # D42-R3: principal-scoped registrations at .claude/agents/{P}/{A}.md
-    CLAUDE_AGENTS_DIR=".claude/agents/${PRINCIPAL}"
-    if [[ -d ".claude" ]]; then
-        mkdir -p "$CLAUDE_AGENTS_DIR"
-
-        # Determine description for Claude Code agent
-        if [[ -n "$DESCRIPTION" ]]; then
-            CC_DESCRIPTION="$DESCRIPTION"
-        else
-            CC_DESCRIPTION="Agency agent for the ${WORKSTREAM} workstream"
-        fi
-
-        # Determine agent class for @import
-        local agent_class="${AGENT_TYPE:-tech-lead}"
-
-        # macOS bash 3.2 lacks ${VAR^^} — use tr for uppercase
-        local ws_upper agent_upper
-        ws_upper=$(echo "$WORKSTREAM" | tr '[:lower:]' '[:upper:]' | tr '-' '-')
-        agent_upper=$(echo "$AGENTNAME" | tr '[:lower:]' '[:upper:]' | tr '-' '-')
-
-        cat > "$CLAUDE_AGENTS_DIR/${AGENTNAME}.md" << CCEOF
----
-name: ${AGENTNAME}
-description: "${CC_DESCRIPTION}"
-model: opus
----
-
-@agency/agents/${agent_class}/agent.md
-@agency/workstreams/${WORKSTREAM}/CLAUDE-${ws_upper}.md
-@usr/${PRINCIPAL}/${AGENTNAME}/CLAUDE-${agent_upper}.md
-
-**On startup, immediately do these in order:**
-
-1. \`usr/${PRINCIPAL}/${AGENTNAME}/${AGENTNAME}-handoff.md\` — your current state and next action
-2. Check ISCP: \`dispatch list\` and \`flag list\` — process any unread items before other work
-3. Check cross-repo: \`./agency/tools/collaboration check\` — process any unread cross-repo dispatches
-4. Follow the "Next Action" in your handoff. Do not wait for a prompt — act on startup.
-
-**If your handoff contains TODO: placeholders,** report to the captain:
-> "Bootstrap handoff incomplete for ${AGENTNAME} — needs captain to run /discuss for workstream ${WORKSTREAM}."
-
-**Reference (read on demand, not every startup):**
-- \`agency/agents/${agent_class}/agent.md\` — your class role and responsibilities
-- \`agency/workstreams/${WORKSTREAM}/KNOWLEDGE.md\` — workstream knowledge
-
-**Tool usage:** All Agency tools work from ANY directory including worktrees. Never prefix with \`cd /path/to/main-repo &&\`. Use \`./agency/tools/\` (relative paths).
-CCEOF
-        verbose_echo "Registered Claude Code agent: $CLAUDE_AGENTS_DIR/${AGENTNAME}.md"
     fi
 
     # Scaffold workspace directories in principal sandbox
@@ -435,10 +458,16 @@ HANDOFF_EOF
     fi
 
     echo ""
-    echo "Created: $DIR/"
-    log_info "Template: $AGENT_TYPE"
+    if [[ "$USES_CLASS" == "true" ]]; then
+        echo "Created: $REGISTRATION"
+    else
+        echo "Created: $DIR/"
+    fi
+    log_info "Type: $AGENT_TYPE"
     echo ""
-    echo "Start with: claude --agent $PRINCIPAL/$AGENTNAME"
+    echo "Next: fill in usr/$PRINCIPAL/$AGENTNAME/${AGENTNAME}-handoff.md and commit, then"
+    echo "  ./agency/tools/worktree-create $AGENTNAME"
+    echo "The worktree starts from the last commit, so uncommitted files will be missing from it."
 
     trap - EXIT
     log_end "$RUN_ID" "success" 0 0 "Agent $AGENTNAME created"

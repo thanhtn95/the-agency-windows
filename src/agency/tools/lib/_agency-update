@@ -106,6 +106,34 @@ log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 log_step() { echo -e "${BLUE}[STEP]${NC} $1"; }
 
+# git status lines that are runtime state, never a framework change.
+_RUNTIME_PATHS='^ ?[A-Z?]+ (\.claude/logs/|agency/logs/|\.claude/worktrees/|(agency|\.claude)/(.*/)?__pycache__/)'
+
+# _merge_framework_lines <template> <target>
+#
+# Add the template's rules that the target lacks: the whole block when it was
+# never added, otherwise just the missing rules, so a project keeps up when the
+# template grows. Returns 1 when there was nothing to add.
+_merge_framework_lines() {
+    local template="$1" target="$2" current line changed=1
+    [[ -f "$template" ]] || return 1
+    # Git may check these files out with CRLF on Windows.
+    current=$(tr -d '\r' < "$target" 2>/dev/null || true)
+    if ! grep -qE 'Agency framework-managed (ignores|line endings)' <<< "$current"; then
+        [[ -f "$target" ]] && echo "" >> "$target"
+        cat "$template" >> "$target"
+        return 0
+    fi
+    while IFS= read -r line; do
+        [[ -z "$line" || "$line" == \#* ]] && continue
+        grep -qxF -- "$line" <<< "$current" && continue
+        [[ $changed -eq 1 && -n "$(tail -c 1 "$target")" ]] && echo "" >> "$target"
+        echo "$line" >> "$target"
+        changed=0
+    done < "$template"
+    return $changed
+}
+
 _update_main() {
     trap 'log_end "$RUN_ID" "failure" $? 0 "Unexpected exit" 2>/dev/null || true' EXIT
 
@@ -141,8 +169,10 @@ _update_main() {
         # tool telemetry (every tool run appends; gitignored by the framework
         # template but may be tracked in adopter repos that init'd before the
         # template existed). agency/logs/ same reason (agency service logs).
+        # .claude/worktrees/ holds agents' own checkouts, which projects made
+        # before it was gitignored show as untracked. Same for Python caches.
         # These are NOT framework changes — exclude from dirty detection.
-        dirty_all=$(echo "$dirty_all" | grep -v -E '^ ?[A-Z?] (\.claude/logs/|agency/logs/)' || true)
+        dirty_all=$(echo "$dirty_all" | grep -v -E "$_RUNTIME_PATHS" || true)
         # QG fix (D41-R4+R6+R7): count from the full porcelain output, then
         # truncate to 20 lines for display. Earlier code counted after head -20
         # which under-reported when more than 20 files were dirty.
@@ -699,6 +729,24 @@ UPDATE_STUB_EOF
     log_info "Update handoff written"
 
     # =====================================================================
+    # D41-R27: merge framework .gitignore and .gitattributes lines. Runs before
+    # the auto-commit, whose `git add .claude/` would otherwise commit an agent's
+    # worktree as an embedded repo.
+    # =====================================================================
+    local merged_dotfiles=()
+    if [[ "$DRY_RUN" == "false" ]]; then
+        local dotfile was_dirty
+        for dotfile in gitignore gitattributes; do
+            # Commit the file only if it held no changes of the user's own.
+            was_dirty=$(git -C "$TARGET_DIR" status --porcelain -- ".$dotfile" 2>/dev/null || true)
+            if _merge_framework_lines "$SOURCE_DIR/agency/templates/$dotfile-framework" "$TARGET_DIR/.$dotfile"; then
+                log_info "Added framework lines to .$dotfile"
+                [[ -z "$was_dirty" ]] && merged_dotfiles+=(".$dotfile")
+            fi
+        done
+    fi
+
+    # =====================================================================
     # D41-R27: auto-commit framework sync as coordination commit.
     #
     # Without this, every `agency update` leaves dozens-to-hundreds of
@@ -717,36 +765,19 @@ UPDATE_STUB_EOF
         # NOT under .claude/logs/ or agency/logs/ which are runtime state)
         local fw_dirty
         fw_dirty=$(git -C "$TARGET_DIR" status --porcelain -- 'agency/' '.claude/' 2>/dev/null \
-            | grep -v -E '^ ?[A-Z?] (\.claude/logs/|agency/logs/)' || true)
+            | grep -v -E "$_RUNTIME_PATHS" || true)
 
-        if [[ -n "$fw_dirty" ]]; then
+        if [[ -n "$fw_dirty" || ${#merged_dotfiles[@]} -gt 0 ]]; then
             log_step "Auto-committing framework sync"
             local short_from="${from_commit:0:8}"
             local short_to="${to_commit:0:8}"
             local msg="misc: agency update — framework sync ${short_from} → ${short_to}"
             # Stage ONLY framework paths. Non-framework dirty files are left
             # untouched — the adopter's in-progress work is preserved.
-            ( cd "$TARGET_DIR" && git add agency/ .claude/ 2>/dev/null || true )
+            ( cd "$TARGET_DIR" && git add agency/ .claude/ "${merged_dotfiles[@]+"${merged_dotfiles[@]}"}" 2>/dev/null || true )
             ( cd "$TARGET_DIR" && git commit -m "$msg" --no-verify >/dev/null 2>&1 ) || \
                 log_warn "Auto-commit failed — commit framework changes manually"
             log_info "Framework sync committed"
-        fi
-    fi
-
-    # =====================================================================
-    # D41-R27: merge framework .gitignore block (idempotent)
-    # Existing adopters that init'd before R27 don't have .claude/logs/ + agency/logs/ in
-    # their .gitignore. On every `agency update`, ensure the framework block
-    # is present. Marker string is used to detect existing block — if found,
-    # leave alone (no-op). If absent, append.
-    # =====================================================================
-    local gitignore_template="$SOURCE_DIR/agency/templates/gitignore-framework"
-    local gitignore_target="$TARGET_DIR/.gitignore"
-    if [[ "$DRY_RUN" == "false" && -f "$gitignore_template" ]]; then
-        if [[ ! -f "$gitignore_target" ]] || ! grep -q "Agency framework-managed ignores" "$gitignore_target" 2>/dev/null; then
-            [[ -f "$gitignore_target" ]] && echo "" >> "$gitignore_target"
-            cat "$gitignore_template" >> "$gitignore_target"
-            log_info "Appended framework .gitignore block to $gitignore_target"
         fi
     fi
 

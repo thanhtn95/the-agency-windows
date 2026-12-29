@@ -5,8 +5,8 @@ TaskCompleted hook - captures plan artifacts when a planning session completes.
 When permission_mode is "plan", this hook:
 1. Reads the plan content from the transcript
 2. Detects any REQUEST-xxx references that drove the planning
-3. Creates a PLAN-XXXX artifact in claude/plans/
-4. Feeds back the plan ID to Claude
+3. Saves the plan as agency/workstreams/{workstream}/plan-{workstream}-{slug}-{date}.md
+4. Feeds back the saved path to Claude
 
 Input (stdin): JSON with session_id, transcript_path, permission_mode, task_subject, etc.
 Exit codes:
@@ -17,23 +17,12 @@ Exit codes:
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 from datetime import date
 from pathlib import Path
-
-
-def get_next_plan_number(plans_dir: Path) -> int:
-    """Get next sequential plan number."""
-    existing = list(plans_dir.glob("PLAN-*.md"))
-    if not existing:
-        return 1
-    numbers = []
-    for f in existing:
-        match = re.match(r"PLAN-(\d+)", f.name)
-        if match:
-            numbers.append(int(match.group(1)))
-    return max(numbers) + 1 if numbers else 1
 
 
 def slugify(text: str) -> str:
@@ -61,7 +50,7 @@ def extract_from_transcript(transcript_path: str) -> dict:
     }
 
     try:
-        with open(transcript_path, 'r') as f:
+        with open(transcript_path, 'r', encoding='utf-8') as f:
             lines = f.readlines()
 
         user_prompts = []
@@ -76,6 +65,11 @@ def extract_from_transcript(transcript_path: str) -> dict:
                 entry = json.loads(line)
             except json.JSONDecodeError:
                 continue
+            if not isinstance(entry, dict) or entry.get("isMeta"):
+                continue
+            # Claude Code nests role and content under "message"
+            if isinstance(entry.get("message"), dict):
+                entry = entry["message"]
 
             # Collect user messages as prompt context
             if entry.get("role") == "user":
@@ -104,6 +98,8 @@ def extract_from_transcript(transcript_path: str) -> dict:
                                 all_text.append(block.get("text", ""))
                             elif block.get("type") == "tool_use":
                                 tool_input = block.get("input", {})
+                                if block.get("name") == "ExitPlanMode" and tool_input.get("plan"):
+                                    plan_file_content = tool_input["plan"]
                                 # Check for Write to plan file
                                 if block.get("name") == "Write":
                                     file_path = tool_input.get("file_path", "")
@@ -132,42 +128,49 @@ def extract_from_transcript(transcript_path: str) -> dict:
     return result
 
 
-def find_active_request(project_dir: str) -> str | None:
-    """
-    Check for an active REQUEST in the current session context.
-    Looks at context-save files and recent request status.
-    """
-    # Check session context for REQUEST references
-    context_file = Path(project_dir) / "claude" / "data" / "session-context.md"
-    if context_file.exists():
-        content = context_file.read_text()
-        ids = extract_request_ids(content)
-        if ids:
-            return ids[0]  # Most recent/prominent
-
-    return None
-
-
 def _resolve_workstream(project_dir: str) -> str:
-    """Resolve current workstream from branch name or fall back to repo name."""
-    import subprocess
+    """Pick the workstream the plan belongs to: one that exists, else "agency"."""
+    candidates = []
     try:
         branch = subprocess.check_output(
             ["git", "branch", "--show-current"],
             cwd=project_dir, text=True, stderr=subprocess.DEVNULL
         ).strip()
-        # Branch format: jordandm-d42-r7 or feature/folio-cms
-        # Extract workstream: last segment after / or the whole thing
-        if "/" in branch:
-            return branch.split("/")[-1]
-        # For jordandm-d42-r7 style, can't reliably extract workstream
-    except Exception:
+        candidates.append(branch.split("/")[-1])
+    except (OSError, subprocess.CalledProcessError):
         pass
-    # Fall back to repo name (repo-level workstream)
-    return Path(project_dir).name
+    candidates.append(Path(project_dir).name)
+
+    workstreams = Path(project_dir) / "agency" / "workstreams"
+    for name in candidates:
+        if name and (workstreams / name).is_dir():
+            return name
+    return "agency"
+
+
+def _resolve_identity(project_dir: str) -> tuple[str, str]:
+    """Return (principal, agent address) from the framework's agent-identity tool."""
+    bash = shutil.which("bash")
+    tool = Path(project_dir) / "agency" / "tools" / "agent-identity"
+    if bash and tool.is_file():
+        try:
+            output = subprocess.check_output(
+                [bash, tool.as_posix(), "--json"],
+                cwd=project_dir, text=True, encoding="utf-8",
+                stderr=subprocess.DEVNULL, timeout=8
+            )
+            who = json.loads(output)
+            return who["principal"], f'{who["repo"]}/{who["principal"]}/{who["agent"]}'
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+            pass
+    return "unknown", "unknown"
 
 
 def main():
+    # Hook input and output are UTF-8; Windows would use the system code page
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+
     try:
         hook_input = json.loads(sys.stdin.read())
     except json.JSONDecodeError:
@@ -186,12 +189,11 @@ def main():
     project_dir = os.environ.get("CLAUDE_PROJECT_DIR", cwd)
 
     # D42-R7: resolve workstream for plan placement
-    # Try: branch name → agent identity → default to repo-level workstream
+    # Try: branch name → repo folder name → default to the "agency" workstream
     workstream = _resolve_workstream(project_dir)
-    repo_name = Path(project_dir).name
 
-    # D42-R7: write to claude/workstreams/{W}/ root (per content split spec)
-    plans_dir = Path(project_dir) / "claude" / "workstreams" / workstream
+    # D42-R7: write to agency/workstreams/{W}/ root (per content split spec)
+    plans_dir = Path(project_dir) / "agency" / "workstreams" / workstream
     plans_dir.mkdir(parents=True, exist_ok=True)
     history_dir = plans_dir / "history"
     history_dir.mkdir(parents=True, exist_ok=True)
@@ -221,11 +223,6 @@ def main():
     if task_description:
         request_ids.update(extract_request_ids(task_description))
 
-    # Also check session context
-    ctx_request = find_active_request(project_dir)
-    if ctx_request:
-        request_ids.add(ctx_request)
-
     # Format the Related field
     request_ids_sorted = sorted(request_ids)
     if request_ids_sorted:
@@ -248,14 +245,16 @@ def main():
         existing_plan.rename(history_dir / archive_name)
         sys.stderr.write(f"plan-capture: archived superseded plan → history/{archive_name}\n")
 
+    principal, agent = _resolve_identity(project_dir)
+
     # Build the plan file with frontmatter per content split spec
     if extracted["plan_content"] and extracted["plan_content"].startswith("# "):
         # Plan was already formatted by the agent — use as-is with frontmatter
         artifact_content = f"""---
 type: plan
 workstream: {workstream}
-principal: jordan
-agent: the-agency/jordan/captain
+principal: {principal}
+agent: {agent}
 date: {today}
 slug: {slug}
 ---
@@ -272,8 +271,8 @@ slug: {slug}
         artifact_content = f"""---
 type: plan
 workstream: {workstream}
-principal: jordan
-agent: the-agency/jordan/captain
+principal: {principal}
+agent: {agent}
 date: {today}
 slug: {slug}
 ---
@@ -294,7 +293,7 @@ slug: {slug}
     plan_path.write_text(artifact_content, encoding="utf-8", newline="\n")
 
     # Feed back to Claude
-    print(f"plan-capture: saved → claude/workstreams/{workstream}/{filename}")
+    print(f"plan-capture: saved → agency/workstreams/{workstream}/{filename}")
     sys.exit(0)
 
 

@@ -21,15 +21,17 @@ TheAgency is a convention-over-configuration system for running multiple Claude 
 
 ## Windows
 
-This copy (based on TheAgency 46.50) runs natively on Windows from **Git Bash** ([Git for Windows](https://git-scm.com/download/win)). The original project does not include these changes, so install **from this repo**, not with the `curl` command further down. That one downloads the original.
+This copy (based on TheAgency 46.50) runs natively on Windows, from **Command Prompt** or Git Bash. Either way you need [Git for Windows](https://git-scm.com/download/win), because the tools run in the bash that comes with it. The original project does not include these changes, so install **from this repo**, not with the `curl` command further down. That one downloads the original.
 
-**1. Get it and set up your PC** (once, from Git Bash):
+**1. Get it and set up your PC** (once, from Command Prompt):
 
-```bash
+```bat
 git clone -c core.longpaths=true https://github.com/thanhtn95/the-agency-windows.git
 cd the-agency-windows
-./agency/tools/platform-setup
+agency\tools\platform-setup
 ```
+
+In Git Bash, write `./agency/tools/platform-setup` instead, and the same for the commands below. In PowerShell, add `.cmd`: `.\agency\tools\platform-setup.cmd`.
 
 Keep `-c core.longpaths=true`: some file names here are longer than Windows allows by default, and the clone can fail without it.
 
@@ -37,31 +39,36 @@ Keep `-c core.longpaths=true`: some file names here are longer than Windows allo
 
 **2. Start a project** (run from the `the-agency-windows` folder):
 
-```bash
-# A new project:
-./agency/tools/project-create ../my-app --no-launch
+```bat
+rem A new project:
+agency\tools\project-create ..\my-app --no-launch
 
-# Or add TheAgency to a git repo you already have (replace your-name; the tool rejects it as is):
-./agency/tools/agency init ../my-existing-repo --principal your-name --project my-project
+rem Or add TheAgency to a git repo you already have (replace your-name; the tool rejects it as is):
+agency\tools\agency init ..\my-existing-repo --principal your-name --project my-project
 ```
 
 Names use lowercase letters, numbers, hyphens and underscores, up to 32 characters.
 
 **3. Start the captain:**
 
-```bash
-cd ../my-app
+```bat
+cd ..\my-app
 claude --agent captain
 ```
 
+Tell the captain what you want to build. It does not write the app itself: it creates an agent for that and gives you a command to run in a second terminal.
+
 **Update a project later** (run from inside your project; sign in with `gh auth login` first if this repo is private):
 
-```bash
-./agency/tools/agency update --from-github --dry-run    # preview
-./agency/tools/agency update --from-github              # apply
+```bat
+rem Preview, then apply:
+agency\tools\agency update --from-github --dry-run
+agency\tools\agency update --from-github
 ```
 
-This downloads the latest version of this repo. If your project has no `agency/tools/lib/_agency-source` file, its updater is older and still downloads the original TheAgency. In that case, pull this repo and do the first update from the `the-agency-windows` folder instead:
+If the project has no `agency\tools\agency.cmd` yet, run its first update from Git Bash: `./agency/tools/agency update --from-github`.
+
+This downloads the latest version of this repo. If your project has no `agency/tools/lib/_agency-source` file, its updater is older and still downloads the original TheAgency. In that case, pull this repo and do the first update from the `the-agency-windows` folder instead, in Git Bash:
 
 ```bash
 AGENCY_SOURCE="$PWD" ./agency/tools/agency update ../my-app

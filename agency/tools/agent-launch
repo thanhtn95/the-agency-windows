@@ -1,0 +1,138 @@
+#!/bin/bash
+#
+# agent-launch - Start agents, each in its own terminal window
+#
+# Usage:
+#   ./agency/tools/agent-launch <agent> [<agent>...]
+#
+# Each agent runs as a normal interactive Claude session in its worktree and
+# starts from its handoff. The principal can watch it, answer its permission
+# prompts, and close the window to stop it.
+#
+# The agent must already have a registration and a worktree (/workstream-create).
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$SCRIPT_DIR/lib/_log-helper" ]]; then
+    source "$SCRIPT_DIR/lib/_log-helper"
+fi
+RUN_ID=$(log_start "agent-launch" "$@" 2>/dev/null) || true
+
+TOOL_VERSION="1.0.0"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+PROMPT="Start from your handoff"
+
+show_help() {
+    echo "agent-launch - Start agents, each in its own terminal window"
+    echo ""
+    echo "Usage:"
+    echo "  ./agency/tools/agent-launch <agent> [<agent>...]"
+    echo ""
+    echo "Each agent starts from its handoff in .claude/worktrees/<agent>."
+    echo "Do not launch an agent that is already running: two sessions would"
+    echo "edit the same files."
+    echo ""
+    echo "Options:"
+    echo "  --help, -h       Show this help"
+    echo "  --version, -v    Show version"
+}
+
+fail() {
+    echo "Error: $1" >&2
+    log_end "$RUN_ID" "failure" 1 0 "$1" 2>/dev/null || true
+    exit 1
+}
+
+# Started from a Claude session, a new session would inherit the old one's
+# identity and project folder. Drop those; keep user settings such as
+# CLAUDE_CONFIG_DIR and CLAUDE_CODE_GIT_BASH_PATH.
+clear_session_env() {
+    local name
+    for name in $(compgen -e); do
+        case "$name" in
+            CLAUDECODE|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_PROJECT_DIR|CLAUDE_AGENT_NAME|CLAUDE_ENV_FILE|\
+            CLAUDE_CODE_*SESSION*|CLAUDE_CODE_CHILD_*|CLAUDE_CODE_MESSAGING_*|\
+            CLAUDE_CODE_ENTRYPOINT|CLAUDE_CODE_EXECPATH)
+                unset "$name"
+                ;;
+        esac
+    done
+}
+
+# open_window <agent> <folder>
+open_window() {
+    local agent="$1" dir="$2"
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*)
+            # The folder goes through the environment, so no shell re-reads it.
+            AGENCY_LAUNCH_DIR="$(cygpath -w "$dir")" \
+            AGENCY_LAUNCH_ARGS="/k title $agent & claude --agent $agent \"$PROMPT\"" \
+                powershell.exe -NoProfile -NonInteractive -Command \
+                'Start-Process -FilePath cmd.exe -WorkingDirectory $env:AGENCY_LAUNCH_DIR -ArgumentList $env:AGENCY_LAUNCH_ARGS -ErrorAction Stop'
+            ;;
+        Darwin)
+            osascript -e 'on run argv' \
+                -e 'tell application "Terminal" to do script (item 1 of argv)' \
+                -e 'end run' \
+                "cd $(printf '%q' "$dir") && claude --agent $agent \"$PROMPT\"" > /dev/null
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+[[ $# -gt 0 ]] || { show_help >&2; fail "name at least one agent"; }
+for arg in "$@"; do
+    case "$arg" in
+        --help|-h)
+            show_help
+            log_end "$RUN_ID" "success" 0 0 "Help displayed" 2>/dev/null || true
+            exit 0
+            ;;
+        --version|-v)
+            echo "agent-launch $TOOL_VERSION"
+            log_end "$RUN_ID" "success" 0 0 "Version displayed" 2>/dev/null || true
+            exit 0
+            ;;
+        -*)
+            fail "unknown option: $arg (see --help)"
+            ;;
+    esac
+done
+
+# Check everything first, so a typo does not leave half of the agents running.
+command -v claude > /dev/null 2>&1 || fail "claude is not installed or not on PATH"
+for agent in "$@"; do
+    [[ "$agent" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || fail "invalid agent name: $agent"
+    dir="$PROJECT_ROOT/.claude/worktrees/$agent"
+    [[ -d "$dir" ]] || fail "$agent has no worktree. Create it with: ./agency/tools/worktree-create $agent"
+    registered=false
+    for reg in "$dir"/.claude/agents/*/"$agent.md" "$dir/.claude/agents/$agent.md"; do
+        if [[ -f "$reg" ]]; then registered=true; fi
+    done
+    [[ "$registered" == "true" ]] || fail "$agent is not registered in its worktree. Commit its registration, then run /worktree-sync there"
+done
+
+clear_session_env
+failed=""
+for agent in "$@"; do
+    dir="$PROJECT_ROOT/.claude/worktrees/$agent"
+    if open_window "$agent" "$dir"; then
+        echo "Started $agent in a new window"
+    else
+        failed="$failed $agent"
+        echo "Could not open a window for $agent. Open a terminal in:"
+        echo "  $dir"
+        echo "and run:"
+        echo "  claude --agent $agent \"$PROMPT\""
+    fi
+done
+
+if [[ -n "$failed" ]]; then
+    fail "not started:$failed"
+fi
+echo ""
+echo "Each window may first ask the principal to trust the folder or allow a command."
+log_end "$RUN_ID" "success" 0 0 "Launched: $*" 2>/dev/null || true

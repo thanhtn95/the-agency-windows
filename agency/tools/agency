@@ -102,10 +102,10 @@ case "${1:-}" in
         shift; AGENCY_ARGS=("$@")
         source "$AGENCY_DIR/tools/lib/_agency-feedback"
         ;;
-    version)
+    version|--version)
         _agency_version
         ;;
-    help|"")
+    help|--help|-h|"")
         _agency_help
         ;;
     *)

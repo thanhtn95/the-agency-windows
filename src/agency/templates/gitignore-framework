@@ -13,7 +13,11 @@ agency/logs/*
 usr/*/tmp/
 usr/*/*/tmp/
 
+# Agent worktrees (each is its own checkout on its own branch)
+.claude/worktrees/
+
 # Temporary agent/tool scratch
+__pycache__/
 .cache/
 *.tmp
 *.temp

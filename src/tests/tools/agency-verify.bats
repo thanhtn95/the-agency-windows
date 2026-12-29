@@ -92,6 +92,15 @@ run_agency() {
     assert_output_contains "Commands"
 }
 
+@test "agency --help and -h: show usage and succeed" {
+    local flag
+    for flag in --help -h; do
+        run_agency "$flag"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"Usage:"* ]]
+    done
+}
+
 @test "agency version: shows version" {
     run_agency version
     assert_success

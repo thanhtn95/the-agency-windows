@@ -46,6 +46,9 @@ hookify-blocked for agents (block-raw-tools.sh). Use `git-safe` /
 - `agency/config/*`
 - `agency/CLAUDE-THEAGENCY.md`
 - `.claude/settings.json`
+- `.claude/agents/{principal}/*.md` (agent registrations)
+- `agency/agents/{agent}/*` (the role files of an agent made from a template)
+- `agency/workstreams/{workstream}/*.md` (KNOWLEDGE, PVR, A&D, Plan)
 - `.claude/skills/*/SKILL.md`
 - `.gitignore`
 - Hookify rules (`usr/{principal}/hookify/*`)

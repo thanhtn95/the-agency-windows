@@ -8,11 +8,15 @@
 
 ### Windows
 
-The framework runs natively on Windows from **Git Bash** ([Git for Windows](https://git-scm.com/download/win)). Run this once per machine, from Git Bash:
+The framework runs natively on Windows. Install [Git for Windows](https://git-scm.com/download/win), then work from **Command Prompt** or Git Bash. The tools run in the bash that comes with Git for Windows, and the `.cmd` launchers find it for you.
 
-```bash
-./agency/tools/platform-setup
+Run this once per machine, from the framework folder:
+
+```bat
+agency\tools\platform-setup
 ```
+
+These three tools have Command Prompt launchers: `agency`, `project-create` and `platform-setup`. In Git Bash, write `./agency/tools/agency` instead of `agency\tools\agency`. In PowerShell, add `.cmd`: `.\agency\tools\agency.cmd`.
 
 It installs the missing tools with `winget` (Python 3.13+, jq, sqlite3, GitHub CLI) and adds `python3`, `jq` and `sqlite3` wrappers to `~/bin` that give the native Windows programs Unix line endings and paths. Restart Claude Code afterwards.
 
@@ -131,17 +135,18 @@ Narrow permission patterns (the old approach) created friction — every new com
 | `agency/hooks/` | Session lifecycle hooks | `ref-injector.sh` |
 | `agency/config/agency.yaml` | Principal mapping, providers, collaboration repos | configured during init |
 | `.claude/skills/` | Skills (invoke via `/`) | `/handoff`, `/discuss`, `/define` |
-| `.claude/agents/{P}/` | Agent registrations (launch via `claude --agent {P}/{A}`) | `jordan/captain.md` |
+| `.claude/agents/{P}/` | Agent registrations (launch by agent name: `claude --agent captain`) | `jordan/captain.md` |
 | `usr/{principal}/{agent}/` | Agent sandbox (slim: tmp/, tools/, history/) | `usr/jordan/captain/` |
 
 ## First Session — A Walk-Through
 
 Once installed and verified, your first session looks like this:
 
-1. **Launch Claude Code:** `claude` (in your project root)
+1. **Launch the captain:** `claude --agent captain` (in your project root)
 2. **The captain greets you.** A bootstrap handoff was written by `agency init`. The captain reads it and greets you on session start — no need to type anything first.
 3. **Take the guided tour:** Run `/agency-welcome` for the interactive onboarding (5 paths to choose from based on what you're trying to do). Recommended for first-time adopters.
 4. **Or jump straight in:** Tell the captain what you want to build. Use `/discuss` for structured 1B1 capture, then `/define` to create a PVR.
+5. **The captain hands the work over.** It does not write your app, not even the first skeleton. It creates an agent for that and gives you a command to run in a second terminal. That agent writes the code in its own worktree.
 
 ### Beyond the First Session
 
@@ -150,7 +155,7 @@ Once you've captured an idea and started a PVR:
 - **Define it:** `/define` drives the PVR toward completeness via a checklist
 - **Design it:** `/design` creates the Architecture & Design (A&D)
 - **Plan it:** Once PVR and A&D are stable, the captain creates a Plan with phases and iterations
-- **Implement it:** Work through iterations, running quality gates at every commit boundary
+- **Implement it:** The workstream agent works through iterations in its worktree, running quality gates at every commit boundary
 - **Ship it:** Captain manages PRs, pushes to origin, dispatches release notes to consumers
 
 Read `agency/README-THEAGENCY.md` for the full methodology — what each stage does and why.

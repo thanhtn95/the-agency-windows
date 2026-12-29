@@ -144,11 +144,15 @@ if [[ "$NO_LAUNCH" == "false" && -t 0 ]]; then
     read -r -p "Start Claude Code there now? [Y/n] " launch_now || launch_now="n"
     if [[ "${launch_now:-Y}" =~ ^[Yy] ]]; then
         cd "$PROJECT_PATH"
-        exec claude
+        exec claude --agent captain
     fi
 fi
 
+CD_LINE="cd \"$PROJECT_PATH\""
+# Started from Command Prompt: show a path it understands (/d also changes drive).
+[[ -n "${AGENCY_TOOL:-}" ]] && CD_LINE="cd /d \"$(cygpath -w "$PROJECT_PATH")\""
+
 echo "To get started:"
 echo ""
-echo "  cd \"$PROJECT_PATH\""
-echo "  claude"
+echo "  $CD_LINE"
+echo "  claude --agent captain"

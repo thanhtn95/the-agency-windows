@@ -22,13 +22,13 @@ The user typed: `/agency-bug $ARGUMENTS`
 ## Implementation
 
 1. Get the current date: `date +%Y-%m-%d`
-2. Find the next bug number by counting existing bugs in `claude/workstreams/housekeeping/bugs/`
-3. Create the bug file using the template below
+2. Find the next bug number: list `agency/workstreams/housekeeping/bugs/BUG-*.md` and add 1 to the highest number. If the folder is missing or empty, start at BUG-0001. Never reuse a number or overwrite an existing file.
+3. Create the bug file with the Write tool, using the template below (Write creates the folder if needed)
 4. Output confirmation
 
 ## Bug File Location
 
-`claude/workstreams/housekeeping/bugs/BUG-XXXX.md`
+`agency/workstreams/housekeeping/bugs/BUG-XXXX.md`
 
 ## Bug File Template
 

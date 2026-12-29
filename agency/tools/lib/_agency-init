@@ -389,6 +389,9 @@ YAML_EOF
                 [[ -f "$af" ]] && cp "$af" "$TARGET_DIR/agency/agents/$agent_name/"
             done
         done
+        # Templates sit one level deeper than the loop above reaches. Without
+        # them agent-create cannot create a template agent in the new project.
+        cp -r "$AGENCY_SOURCE/agency/agents/templates" "$TARGET_DIR/agency/agents/"
     fi
 
     # Hooks — D41-R26: directory-level copy. Old hardcoded list missed
@@ -537,6 +540,15 @@ model: opus
 
 @agency/agents/captain/agent.md
 @usr/$PRINCIPAL/captain/CLAUDE-CAPTAIN.md
+
+You are the captain of $PROJECT_NAME. You coordinate; you do not write application code, not even the first skeleton. A workstream agent in its own worktree does.
+
+**On startup, immediately do these in order:**
+
+1. Read \`agency/agents/captain/agent.md\` — your role, and how to hand code to an agent
+2. Read \`usr/$PRINCIPAL/captain/captain-handoff.md\` — your current state and next action
+3. Check ISCP: \`./agency/tools/dispatch list\` and \`./agency/tools/flag list\` — process unread items first
+4. Follow the next action in your handoff
 CAPTAIN_REG_EOF
     fi
 
@@ -677,8 +689,8 @@ Source: the-agency ${source_commit:0:8}
     echo ""
     echo "Next steps:"
     echo ""
-    echo "  1. Launch Claude Code:"
-    echo "     claude"
+    echo "  1. Launch the captain (from the project folder):"
+    echo "     claude --agent captain"
     echo ""
     echo "  2. The bootstrap handoff will trigger onboarding automatically."
     echo ""
