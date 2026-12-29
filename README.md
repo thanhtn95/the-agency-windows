@@ -19,7 +19,71 @@ TheAgency is a convention-over-configuration system for running multiple Claude 
 - **Session Lifecycle** — `session-pause` / `session-pickup` primitives capture PAUSE/PICKUP state so work survives `/compact`, `/exit`, and multi-day gaps
 - **Hookify** — Declarative hook rules that warn or block dangerous shell patterns (bare `git`, `rm -rf`, cross-worktree copies, etc.)
 
+## Windows
+
+This copy (based on TheAgency 46.50) runs natively on Windows from **Git Bash** ([Git for Windows](https://git-scm.com/download/win)). The original project does not include these changes, so install and update **from this repo**, not with the `curl` or `--from-github` commands further down. Those download the original.
+
+**1. Get it and set up your PC** (once, from Git Bash):
+
+```bash
+git clone -c core.longpaths=true https://github.com/thanhtn95/the-agency-windows.git
+cd the-agency-windows
+./agency/tools/platform-setup
+```
+
+Keep `-c core.longpaths=true`: some file names here are longer than Windows allows by default, and the clone can fail without it.
+
+`platform-setup` installs Python 3.13+, jq, SQLite and the GitHub CLI with `winget` if they are missing. Restart Claude Code afterwards. Do not skip this step: without `jq`, the safety hooks silently allow everything.
+
+**2. Start a project** (run from the `the-agency-windows` folder):
+
+```bash
+# A new project:
+./agency/tools/project-create ../my-app --no-launch
+
+# Or add TheAgency to a git repo you already have (replace your-name; the tool rejects it as is):
+./agency/tools/agency init ../my-existing-repo --principal your-name --project my-project
+```
+
+Names use lowercase letters, numbers, hyphens and underscores, up to 32 characters.
+
+**3. Start the captain:**
+
+```bash
+cd ../my-app
+claude --agent captain
+```
+
+**Update a project later** (pull this repo first, then run from the `the-agency-windows` folder):
+
+```bash
+AGENCY_SOURCE="$PWD" ./agency/tools/agency update ../my-app --dry-run    # preview
+AGENCY_SOURCE="$PWD" ./agency/tools/agency update ../my-app              # apply
+```
+
+**Good to know**
+
+- Commands start more slowly on Windows than on macOS or Linux, so some tools take a few seconds.
+- The `/sandbox-*` skills need Developer Mode: Settings > System > For developers.
+- Not available on Windows: Ghostty tab colors and the macOS/iPad apps.
+- The Windows changes have not been tested on macOS or Linux. This repo was committed from Windows, which does not record executable permissions, so tools may need `chmod +x` there.
+
+**Running the tests**
+
+You need [`bats`](https://github.com/bats-core/bats-core), `zip`, `pnpm` 9.15.0 and PyYAML. Use a separate clone, because some tests delete folders in the repo they run in:
+
+```bash
+git clone -c core.longpaths=true https://github.com/thanhtn95/the-agency-windows.git agency-test
+cd agency-test
+LANG=C.UTF-8 bats src/tests/tools/flag.bats    # one file
+LANG=C.UTF-8 bats -r src/tests                 # everything (slow on Windows)
+```
+
+Keep `LANG=C.UTF-8`: without it, `bats` can silently skip tests whose names contain characters such as `→`.
+
 ## Quick Start — `agency init`
+
+> **On Windows?** Use the [Windows](#windows) steps above. The command below installs the original project, without the Windows changes.
 
 Install TheAgency into any git repo with one curl-bash. No clone needed.
 
@@ -59,6 +123,8 @@ your-project/
 Everything under `agency/` is framework build-product — `agency init` copies it in, `agency update --from-github` keeps it current. You don't edit framework files; you add your own work under `usr/`, `agency/workstreams/`, and your project's existing tree.
 
 ## Staying Up to Date — `agency update`
+
+> **On Windows?** `--from-github` pulls the original project and would overwrite the Windows changes. Update as shown under [Windows](#windows) instead.
 
 Once TheAgency is installed in your repo, pull framework updates directly from GitHub — no clone or git-remote management required. **We're iterating fast right now — staying current with `main` is the suggested path.**
 

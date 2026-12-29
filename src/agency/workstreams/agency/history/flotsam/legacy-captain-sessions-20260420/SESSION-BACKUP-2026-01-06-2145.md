@@ -28,13 +28,13 @@
 
 ```
 Name: the-agency-workshop-beta-read-only
-Token: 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
+Token: REDACTED_EXPIRED_TOKEN
 Expires: Mon, Jan 12 2026
 ```
 
 **Workshop curl command:**
 ```bash
-curl -fsSL "https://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@raw.githubusercontent.com/the-agency-ai/the-agency-starter/main/install.sh" | AGENCY_TOKEN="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" bash -s -- my-project
+curl -fsSL "https://REDACTED_EXPIRED_TOKEN@raw.githubusercontent.com/the-agency-ai/the-agency-starter/main/install.sh" | AGENCY_TOKEN="REDACTED_EXPIRED_TOKEN" bash -s -- my-project
 ```
 
 ---
