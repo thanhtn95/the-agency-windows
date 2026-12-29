@@ -60,6 +60,7 @@ coverage/
 usr/*/resources/secrets/
 claude/apps/AgencyBench.app
 test/
+!src/apps/mdslidepal-web/test/
 
 # BATS test pollution guards (#387, #384, #390)
 # These catch test leaks at the commit boundary so they can't reach git
@@ -138,4 +139,14 @@ usr/*/*/tmp/
 # --- End framework-managed ignores ---
 
 # Stray root-level push log (git-push writes here from some cwd — tool bug, tracked separately)
-/history/
+/history/*
+!/history/push-log.md
+
+# Files the original project keeps inside the ignored tmp folders above
+!usr/jordan/*/tmp/
+usr/jordan/*/tmp/*
+!usr/jordan/*/tmp/.gitignore
+!usr/jordan/captain/tmp/mapletree-reit-workshop-pitch.md
+!usr/jordan/captain/tmp/test-issue-body.md
+!usr/jordan/captain/tmp/yaml-migration-issue-body.md
+!usr/jordan/mdslidepal/tmp/fixture08-escalation.md

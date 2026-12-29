@@ -189,6 +189,20 @@ teardown() {
     assert_output_contains "file2.txt"
 }
 
+@test "git-safe add --executable records files as executable, and keeps the guards" {
+    echo 'echo hi' > tool-a
+    echo 'echo hi' > tool-b
+    echo tool-b > list.txt
+    run ./agency/tools/git-safe add --executable tool-a
+    [ "$status" -eq 0 ]
+    run ./agency/tools/git-safe add --executable --files-from list.txt
+    [ "$status" -eq 0 ]
+    [[ "$(git ls-files -s tool-a)" == 100755* ]]
+    [[ "$(git ls-files -s tool-b)" == 100755* ]]
+    run ./agency/tools/git-safe add --executable .
+    [ "$status" -ne 0 ]
+}
+
 @test "git-safe add with no args errors" {
     cd "${BATS_TEST_TMPDIR}"
     run ./agency/tools/git-safe add

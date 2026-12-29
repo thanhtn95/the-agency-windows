@@ -16,6 +16,8 @@ secrets:
 | `env` | Environment variables | Create `.env` in project root |
 | `custom` | Custom via starter pack | See `claude/starter-packs/` |
 
+> **The `vault` provider does not work out of the box.** It is a client for a separate secret server on port 3141, and that server is not included in this repo or in the original project. Until you run such a server, use `doppler`: install the Doppler CLI and set `provider: "doppler"`. There are no `env` or `custom` provider tools yet either.
+
 ## Quick Reference
 
 ### Most Common Operations
@@ -214,16 +216,16 @@ All secret access is logged for security compliance.
 
 ## Migration from .env Files
 
-If you have existing secrets in `.env` files:
+If you have existing secrets in `.env` files, add them one at a time:
 
 ```bash
-# Preview what will be migrated
-./agency/tools/secret-migrate --dry-run
+# With the doppler provider
+./agency/tools/secret set ANTHROPIC_API_KEY <value>
 
-# Run the migration
-./agency/tools/secret-migrate
+# With the vault provider (needs its server, see the note at the top)
+./agency/tools/secret create anthropic-api-key --type=api_key --service=Anthropic
 
-# Verify migration
+# Check they are all there
 ./agency/tools/secret list
 ```
 
@@ -353,7 +355,7 @@ For teams transitioning from `.env` files or other secret management:
 
 1. **Audit existing secrets:** Identify all secrets in `.env`, config files, scripts
 2. **Initialize vault:** `./agency/tools/secret vault init`
-3. **Migrate secrets:** `./agency/tools/secret-migrate` or manually create
+3. **Migrate secrets:** add each one with `./agency/tools/secret set` (doppler) or `create` (vault)
 4. **Update tools:** Replace hardcoded secrets with `./agency/tools/secret get`
 5. **Remove old files:** Delete `.env` files, add to `.gitignore`
 6. **Verify:** Test all tools/scripts work with new secret retrieval

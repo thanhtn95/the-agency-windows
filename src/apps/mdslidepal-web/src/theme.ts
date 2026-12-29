@@ -25,7 +25,7 @@ export async function loadTheme(name: string, themesDir?: string): Promise<Theme
     "..",
     "..",
     "..",
-    "claude",
+    "agency",
     "workstreams",
     "mdslidepal",
     "themes"

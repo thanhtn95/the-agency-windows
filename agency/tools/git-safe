@@ -61,6 +61,7 @@ Subcommands (guarded write):
                                Creates the target directory (and parents) if missing.
                                For bare-repo bootstrap when raw `git init` is blocked.
   add <file> [file...]         Stage explicit file paths (blocks -A, --all, ., wildcards)
+  add --executable <file>...   Stage and mark executable; also works before --files-from
   add --files-from <path>      Stage from explicit newline-separated list (issue #388 —
                                scales past argv limits; comments + blank lines OK)
   rm <file> [file...]          Remove files (also removes from index) — blocks wildcards/dirs
@@ -129,7 +130,14 @@ cmd_blame() {
 
 # --- Subcommand: add ---
 cmd_add() {
-    [[ $# -eq 0 ]] && die "git-safe add requires explicit file paths. Usage: git-safe add <file> [file...]"
+    # --executable also records the files as executable, which git on Windows
+    # cannot see for itself.
+    local -a mode=()
+    if [[ "${1:-}" == "--executable" ]]; then
+        mode=(--chmod=+x)
+        shift
+    fi
+    [[ $# -eq 0 ]] && die "git-safe add requires explicit file paths. Usage: git-safe add [--executable] <file> [file...]"
 
     # Issue #388: bulk sweeps with 100+ files hit argv limits. Support a
     # --files-from <path> mode that reads an explicit file list from a file,
@@ -160,7 +168,7 @@ cmd_add() {
         [[ ${#files[@]} -eq 0 ]] && die "git-safe add --files-from: no files to stage in '$list_path'"
         # Feed the list on stdin: Windows caps a command line at 32K characters,
         # which a few hundred paths exceed. printf is a builtin, so it has no cap.
-        printf '%s\0' "${files[@]}" | git add --pathspec-from-file=- --pathspec-file-nul
+        printf '%s\0' "${files[@]}" | git add ${mode[@]+"${mode[@]}"} --pathspec-from-file=- --pathspec-file-nul
         echo "${GREEN}Staged ${#files[@]} file(s) from:${NC} $list_path"
         return 0
     fi
@@ -224,7 +232,7 @@ cmd_add() {
         fi
     done
 
-    git add -- "${paths[@]}"
+    git add ${mode[@]+"${mode[@]}"} -- "${paths[@]}"
     echo "${GREEN}Staged:${NC} ${paths[*]}"
 }
 

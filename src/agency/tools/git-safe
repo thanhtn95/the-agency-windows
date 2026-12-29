@@ -48,6 +48,7 @@ Subcommands (read-only):
 
 Subcommands (guarded write):
   add <file> [file...]         Stage explicit file paths (blocks -A, --all, ., wildcards)
+  add --executable <file>...   Stage and mark executable
   rm <file> [file...]          Remove files (also removes from index) — blocks wildcards/dirs
   merge-from-master            Merge main/master into current branch (clean tree required)
                                Pass --remote to merge origin/main instead of local main
@@ -114,7 +115,14 @@ cmd_blame() {
 
 # --- Subcommand: add ---
 cmd_add() {
-    [[ $# -eq 0 ]] && die "git-safe add requires explicit file paths. Usage: git-safe add <file> [file...]"
+    # --executable also records the files as executable, which git on Windows
+    # cannot see for itself.
+    local -a mode=()
+    if [[ "${1:-}" == "--executable" ]]; then
+        mode=(--chmod=+x)
+        shift
+    fi
+    [[ $# -eq 0 ]] && die "git-safe add requires explicit file paths. Usage: git-safe add [--executable] <file> [file...]"
 
     for arg in "$@"; do
         # Block flags that stage everything
@@ -140,7 +148,7 @@ cmd_add() {
         fi
     done
 
-    git add "$@"
+    git add ${mode[@]+"${mode[@]}"} "$@"
     echo "${GREEN}Staged:${NC} $*"
 }
 

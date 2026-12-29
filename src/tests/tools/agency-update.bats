@@ -278,6 +278,48 @@ EOF
     assert_output_contains "deprecated"
 }
 
+@test "from-github: downloads this repo by default, from one shared place" {
+    run bash -c "unset GITHUB_REPO_URL; source '${TOOLS_DIR}/lib/_agency-source'; echo \"\$GITHUB_REPO_URL\""
+    [ "$output" = "https://github.com/thanhtn95/the-agency-windows.git" ]
+    run grep -lE 'the-agency-ai/the-agency' "${TOOLS_DIR}/lib/_agency-update" "${TOOLS_DIR}/lib/_agency-init" "${TOOLS_DIR}/agency-bootstrap.sh"
+    [ -z "$output" ]
+}
+
+@test "from-github: uses the default branch of a repo that has no main, and honours real refs" {
+    local up="${BATS_TEST_TMPDIR}/up"
+    git init --quiet --initial-branch=trunk "$up"
+    echo one > "$up/f"
+    git -C "$up" add f
+    git -C "$up" -c user.name=t -c user.email=t@t commit --quiet -m one
+    git -C "$up" tag v1
+    echo two > "$up/f"
+    git -C "$up" -c user.name=t -c user.email=t@t commit --quiet -am two
+
+    fetch() {
+        GITHUB_REPO_URL="file://$up" bash -c '
+            log_info() { :; }; log_warn() { echo "WARN $1"; }; log_error() { echo "ERR $1"; }
+            source "$1"; fetch_agency_source "$2" || exit 1
+            cat "$FETCHED_SOURCE_DIR/f"; rm -rf "$FETCHED_SOURCE_DIR"' _ "${TOOLS_DIR}/lib/_agency-source" "$1"
+    }
+    run fetch main
+    assert_success
+    assert_output_contains "trunk"
+    [ "${lines[1]}" = "two" ]
+
+    run fetch v1
+    assert_success
+    [ "$output" = "one" ]
+
+    run fetch no-such-ref
+    assert_failure
+    assert_output_contains "Could not checkout"
+
+    # Once a main branch exists it wins over the default branch.
+    git -C "$up" branch main v1
+    run fetch main
+    [ "$output" = "one" ]
+}
+
 # ─────────────────────────────────────────────────────────────────────────────
 # D41-R20: release-tag-check workflow file present and well-formed
 # ─────────────────────────────────────────────────────────────────────────────

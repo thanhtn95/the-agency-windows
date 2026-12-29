@@ -21,7 +21,7 @@ TheAgency is a convention-over-configuration system for running multiple Claude 
 
 ## Windows
 
-This copy (based on TheAgency 46.50) runs natively on Windows from **Git Bash** ([Git for Windows](https://git-scm.com/download/win)). The original project does not include these changes, so install and update **from this repo**, not with the `curl` or `--from-github` commands further down. Those download the original.
+This copy (based on TheAgency 46.50) runs natively on Windows from **Git Bash** ([Git for Windows](https://git-scm.com/download/win)). The original project does not include these changes, so install **from this repo**, not with the `curl` command further down. That one downloads the original.
 
 **1. Get it and set up your PC** (once, from Git Bash):
 
@@ -54,11 +54,17 @@ cd ../my-app
 claude --agent captain
 ```
 
-**Update a project later** (pull this repo first, then run from the `the-agency-windows` folder):
+**Update a project later** (run from inside your project; sign in with `gh auth login` first if this repo is private):
 
 ```bash
-AGENCY_SOURCE="$PWD" ./agency/tools/agency update ../my-app --dry-run    # preview
-AGENCY_SOURCE="$PWD" ./agency/tools/agency update ../my-app              # apply
+./agency/tools/agency update --from-github --dry-run    # preview
+./agency/tools/agency update --from-github              # apply
+```
+
+This downloads the latest version of this repo. If your project has no `agency/tools/lib/_agency-source` file, its updater is older and still downloads the original TheAgency. In that case, pull this repo and do the first update from the `the-agency-windows` folder instead:
+
+```bash
+AGENCY_SOURCE="$PWD" ./agency/tools/agency update ../my-app
 ```
 
 **Good to know**
@@ -66,7 +72,7 @@ AGENCY_SOURCE="$PWD" ./agency/tools/agency update ../my-app              # apply
 - Commands start more slowly on Windows than on macOS or Linux, so some tools take a few seconds.
 - The `/sandbox-*` skills need Developer Mode: Settings > System > For developers.
 - Not available on Windows: Ghostty tab colors and the macOS/iPad apps.
-- The Windows changes have not been tested on macOS or Linux. This repo was committed from Windows, which does not record executable permissions, so tools may need `chmod +x` there.
+- The Windows changes have not been tested on macOS or Linux.
 
 **Running the tests**
 
@@ -124,7 +130,7 @@ Everything under `agency/` is framework build-product — `agency init` copies i
 
 ## Staying Up to Date — `agency update`
 
-> **On Windows?** `--from-github` pulls the original project and would overwrite the Windows changes. Update as shown under [Windows](#windows) instead.
+> In this copy, `--from-github` downloads this repo, not the original project. To use another one, set `GITHUB_REPO_URL`.
 
 Once TheAgency is installed in your repo, pull framework updates directly from GitHub — no clone or git-remote management required. **We're iterating fast right now — staying current with `main` is the suggested path.**
 
@@ -179,7 +185,7 @@ the-agency/
 
 ## Versioning
 
-`agency_version` in `agency/config/manifest.json` follows `{day}.{release}` (e.g. `46.21` = Day 46 Release 21). Released via daily cron (or ad-hoc via `agency/tools/release-cut`). Tags: `v{day}.{release}` + `agency-v{major}` symbolic.
+`agency_version` in `agency/config/manifest.json` follows `{day}.{release}` (e.g. `46.21` = Day 46 Release 21). Released via daily cron. Tags: `v{day}.{release}` + `agency-v{major}` symbolic.
 
 ## For Contributors
 

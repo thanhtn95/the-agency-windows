@@ -35,9 +35,8 @@ Human stakeholders who provide direction:
 
 ### Collaboration
 Agents communicate via:
-- `./agency/tools/collaborate` - Request help from another agent
-- `./agency/tools/news-post` / `./agency/tools/news-read` - Broadcast updates
-- `./agency/tools/nit-add` - Flag issues for later
+- `./agency/tools/dispatch` - Send a message to another agent, and read or answer yours
+- `./agency/tools/flag` - Save a quick note for later
 
 ## Directory Structure
 
@@ -70,16 +69,15 @@ tools/                       # CLI tools for The Agency
 - `./agency/tools/sprint-create` - Plan sprint work
 
 **Collaboration:**
-- `./agency/tools/collaborate` - Request help
-- `./agency/tools/collaboration-respond` - Respond to requests
-- `./agency/tools/news-post` / `./agency/tools/news-read` - Broadcasts
+- `./agency/tools/dispatch create` - Request help
+- `./agency/tools/dispatch list` / `./agency/tools/dispatch read <id>` - Read your messages
+- `./agency/tools/dispatch reply <id> "message"` - Respond to one
 
 **Quality:**
 - `./agency/tools/commit-precheck` - Run quality gates
 - `./agency/tools/test-run` - Run tests
 - `./agency/tools/code-review` - Automated code review
 - `./agency/tools/review-spawn` - Generate review subagent prompts
-- `./agency/tools/install-hooks` - Install git pre-commit hooks
 
 **Git:**
 - `./agency/tools/git-safe-commit` - Create properly formatted commits
@@ -119,6 +117,8 @@ See `PERMISSIONS.md` for the full model and examples.
 
 ## Secrets - First-Time Setup
 
+These `vault` commands need a separate secret server that is not included. See the note at the top of `REFERENCE-SECRETS.md` for what works today.
+
 If the vault is locked or uninitialized:
 ```bash
 ./agency/tools/secret vault unlock    # Unlock for session
@@ -139,44 +139,6 @@ Starter packs provide framework-specific conventions:
 - `claude/starter-packs/vercel/` - Vercel deployments
 
 Each pack adds opinionated patterns and enforcement for that ecosystem.
-
-## Starter Releases
-
-**CRITICAL: When releasing updates to the-agency-starter, you MUST follow the documented release process.**
-
-### Turnkey Principle
-
-**The starter MUST be a complete, turnkey experience.** There are NO "advanced" or "optional" features that get excluded from the starter. Unless explicitly documented as internal-only (e.g., private principal data, work notes), ALL features, documentation, and agents ship with the starter.
-
-When adding new features to the-agency:
-1. Add the feature to `tools/starter-release` sync list
-2. Ensure the feature works out-of-the-box
-3. Include all necessary documentation
-
-**Anti-pattern:** Excluding features because they "seem advanced" or "require extra setup"
-**Correct approach:** Include everything; let users choose what to use
-
-### Release Checklist
-
-Before any starter release:
-```bash
-# 1. Run full test suite
-./agency/tools/starter-test --local
-
-# 2. Verify installation
-./agency/tools/starter-verify --install
-
-# 3. Compare files
-./agency/tools/starter-compare --install
-```
-
-All tests must pass and no unexpected differences before proceeding.
-
-See `STARTER-RELEASE-PROCESS.md` for the complete workflow including:
-- Pre-release checks
-- Cutting releases with `./agency/tools/starter-release`
-- Post-release verification
-- What gets synced and cleaned
 
 ## Getting Help
 

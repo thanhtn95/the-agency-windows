@@ -18,7 +18,7 @@
 #
 # Usage:
 #   # From anywhere (curl one-liner):
-#   curl -sL https://raw.githubusercontent.com/the-agency-ai/the-agency/main/agency/tools/agency-bootstrap.sh | bash
+#   gh api repos/thanhtn95/the-agency-windows/contents/agency/tools/agency-bootstrap.sh -H 'Accept: application/vnd.github.raw' | bash
 #
 #   # With args (pass extras after --):
 #   #   Replace YOUR_NAME and YOUR_PROJECT with your own values — these are
@@ -31,7 +31,7 @@
 set -euo pipefail
 
 TOOL_VERSION="1.0.0"
-GITHUB_REPO_URL="${GITHUB_REPO_URL:-https://github.com/the-agency-ai/the-agency.git}"
+GITHUB_REPO_URL="${GITHUB_REPO_URL:-https://github.com/thanhtn95/the-agency-windows.git}"
 
 # Handle --help / --version before cloning
 for arg in "$@"; do
@@ -41,7 +41,7 @@ for arg in "$@"; do
 agency-bootstrap.sh — One-liner bootstrap for bare repos
 
 Usage:
-  curl -sL https://raw.githubusercontent.com/the-agency-ai/the-agency/main/agency/tools/agency-bootstrap.sh | bash
+  gh api repos/thanhtn95/the-agency-windows/contents/agency/tools/agency-bootstrap.sh -H 'Accept: application/vnd.github.raw' | bash
   curl -sL .../agency-bootstrap.sh | bash -s -- --principal YOUR_NAME --project YOUR_PROJECT
   ./agency/tools/agency-bootstrap.sh [agency init args...]
 
@@ -71,7 +71,7 @@ TMP=$(mktemp -d -t agency-bootstrap-XXXXXX)
 trap 'rm -rf "$TMP"' EXIT
 
 echo "Fetching the-agency (shallow clone)..."
-if ! git clone --depth 1 "$GITHUB_REPO_URL" "$TMP" >/dev/null 2>&1; then
+if ! git clone -c core.longpaths=true --depth 1 "$GITHUB_REPO_URL" "$TMP" >/dev/null 2>&1; then
     echo "Error: git clone failed for $GITHUB_REPO_URL" >&2
     exit 1
 fi
@@ -80,4 +80,5 @@ fi
 # temp dir is used as the authoritative source (consistent with how adopters
 # run agency init thereafter).
 echo "Running agency init --from-github in $(pwd) ..."
-exec "$TMP/agency/tools/agency" init --from-github "$@"
+# Not exec: that would skip the trap and leave the temp clone behind.
+"$TMP/agency/tools/agency" init --from-github "$@"

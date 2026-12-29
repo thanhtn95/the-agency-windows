@@ -1,0 +1,66 @@
+#!/bin/bash
+#
+# _agency-source — sourced helper: fetches the framework from GitHub for
+# `agency init --from-github` and `agency update --from-github`.
+#
+# What Problem: init and update each had their own copy of this code, pointing at
+# the original project. Updating that way replaced the Windows changes with
+# files that do not have them.
+#
+# How & Why: one function and one address. Set GITHUB_REPO_URL to use another
+# repo. Callers must define log_info, log_warn and log_error.
+#
+
+GITHUB_REPO_URL="${GITHUB_REPO_URL:-https://github.com/thanhtn95/the-agency-windows.git}"
+
+# fetch_agency_source <ref> — shallow-clones <ref> into a temp dir and puts its
+# path in FETCHED_SOURCE_DIR. The caller removes it. <ref> is a branch, tag or
+# commit, or @latest for the newest release. Returns 1 if it could not.
+fetch_agency_source() {
+    local ref="$1" slug err
+    local -a clone=(git clone -c core.longpaths=true)   # some paths exceed Windows' 260 limit
+
+    if [[ "$ref" == "latest" ]]; then
+        log_warn "'--from-github latest' is deprecated; use '--from-github @latest' (release tag) or '--from-github main' (branch tip). Treating as @latest for now."
+        ref="@latest"
+    fi
+    if [[ "$ref" == "@latest" ]]; then
+        ref=""
+        slug="${GITHUB_REPO_URL#*github.com[/:]}"
+        slug="${slug%.git}"
+        if command -v gh >/dev/null 2>&1; then
+            ref=$(gh release view --repo "$slug" --json tagName -q .tagName 2>/dev/null) || ref=""
+        fi
+        if [[ -n "$ref" ]]; then
+            log_info "Resolved @latest → $ref"
+        else
+            log_warn "Could not resolve latest release; falling back to main"
+            ref="main"
+        fi
+    fi
+
+    FETCHED_SOURCE_DIR=$(mktemp -d -t agency-source-XXXXXX)
+    if "${clone[@]}" --depth 1 --branch "$ref" "$GITHUB_REPO_URL" "$FETCHED_SOURCE_DIR" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    # Not a branch or tag: a commit, or a repo that has no main.
+    rm -rf "$FETCHED_SOURCE_DIR"
+    FETCHED_SOURCE_DIR=$(mktemp -d -t agency-source-XXXXXX)
+    if ! err=$("${clone[@]}" --depth 50 "$GITHUB_REPO_URL" "$FETCHED_SOURCE_DIR" 2>&1); then
+        log_error "git clone failed for $GITHUB_REPO_URL"
+        echo "$err" | tail -3 >&2
+        echo "If the repo is private, sign in first: gh auth login" >&2
+        rm -rf "$FETCHED_SOURCE_DIR"
+        return 1
+    fi
+    if [[ "$ref" == "main" ]]; then
+        log_warn "No main branch in $GITHUB_REPO_URL; using its default branch, $(git -C "$FETCHED_SOURCE_DIR" branch --show-current)"
+        return 0
+    fi
+    if ! git -C "$FETCHED_SOURCE_DIR" checkout "$ref" >/dev/null 2>&1; then
+        log_error "Could not checkout ref '$ref' in fetched repo"
+        rm -rf "$FETCHED_SOURCE_DIR"
+        return 1
+    fi
+}

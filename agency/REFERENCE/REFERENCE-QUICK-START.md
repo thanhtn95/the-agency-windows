@@ -118,7 +118,7 @@ Agents communicate through explicit tools:
 
 ## Secret Service
 
-The Agency includes a built-in secret service for secure credential management.
+The Agency can manage credentials through a provider. The default, `vault`, needs a separate secret server that is not included, so the commands below only work once you run one. See the note at the top of `REFERENCE-SECRETS.md` for what works today.
 
 ### First-Time Setup
 

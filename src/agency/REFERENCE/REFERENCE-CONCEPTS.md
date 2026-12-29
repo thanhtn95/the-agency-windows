@@ -137,12 +137,11 @@ Agents communicate via explicit tools:
 
 | Tool | Purpose |
 |------|---------|
-| `./agency/tools/collaborate` | Request help from another agent |
-| `./agency/tools/collaboration-respond` | Respond to a request |
-| `./agency/tools/news-post` | Broadcast an update |
-| `./agency/tools/news-read` | Check for broadcasts |
-| `./agency/tools/nit-add` | Flag an issue for later |
-| `./agency/tools/dispatch-collaborations` | Launch agents for pending requests |
+| `./agency/tools/dispatch create` | Request help from another agent |
+| `./agency/tools/dispatch list` | See your messages |
+| `./agency/tools/dispatch read` | Read a message |
+| `./agency/tools/dispatch reply` | Respond to a message |
+| `./agency/tools/flag` | Save a note for later |
 
 **Collaboration files** (legacy — v1 collaboration inbox has been removed).
 
@@ -196,10 +195,10 @@ Using zod for schema validation, recommend same on server.
 ### Collaboration Flow
 
 1. Agent A identifies need for Agent B's help
-2. Agent A creates collaboration: `./agency/tools/collaborate {agent} "subject" "request"`
-3. Agent B is launched, reads collaboration file
-4. Agent B does work, responds: `./agency/tools/collaboration-respond {file} "response"`
-5. Agent A sees response, integrates work
+2. Agent A sends a message: `./agency/tools/dispatch create --to {repo}/{principal}/{agent} --subject "subject" --body "request"`
+3. Agent B reads it: `./agency/tools/dispatch read {id}`
+4. Agent B does the work, then answers: `./agency/tools/dispatch reply {id} "response"`
+5. Agent A reads the reply, integrates work
 
 ### Instruction Flow
 

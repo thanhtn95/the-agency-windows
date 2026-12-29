@@ -121,7 +121,7 @@ Projects can customize their first-launch experience by:
 ```json
 {"timestamp":"2026-01-01 00:00:00 +00","type":"checkpoint","content":"Welcome to Acme Corp's multi-agent platform"}
 {"timestamp":"2026-01-01 00:00:01 +00","type":"append","content":"Review docs/ENGINEERING.md for team conventions"}
-{"timestamp":"2026-01-01 00:00:02 +00","type":"append","content":"Request access to AWS resources: ./agency/tools/aws-setup"}
+{"timestamp":"2026-01-01 00:00:02 +00","type":"append","content":"Request access to AWS resources: see docs/AWS-ACCESS.md"}
 {"timestamp":"2026-01-01 00:00:03 +00","type":"park","content":"Contact @platform-team on Slack if you need help"}
 ```
 
