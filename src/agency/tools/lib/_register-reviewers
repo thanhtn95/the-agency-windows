@@ -1,0 +1,39 @@
+#!/bin/bash
+#
+# _register-reviewers — make the quality gate's reviewer classes launchable.
+#
+# What Problem: Claude Code only finds agents registered in .claude/agents/.
+# The reviewer classes ship in agency/agents/, but new projects had no
+# registration for them, so /quality-gate silently fell back to general agents.
+#
+# How & Why: writes one registration per agency/agents/reviewer-*/agent.md,
+# taking name, description and model from the class. Sourced by _agency-init
+# (new projects) and _agency-update (existing ones). An agent already
+# registered under that name, anywhere in .claude/agents/, is left alone.
+
+# register_reviewers <project-dir> <registration-dir>
+register_reviewers() {
+    local project="$1" reg_dir="$2" class_file name frontmatter
+    for class_file in "$project"/agency/agents/reviewer-*/agent.md; do
+        [[ -f "$class_file" ]] || continue
+        name="$(basename "$(dirname "$class_file")")"
+        if [[ -d "$project/.claude/agents" ]] &&
+            [[ -n "$(find "$project/.claude/agents" -name "$name.md" 2>/dev/null)" ]]; then
+            continue
+        fi
+        frontmatter="$(tr -d '\r' < "$class_file" | awk '/^---$/ { if (++n == 2) exit; next } n == 1 && /^(name|description|model):/')"
+        mkdir -p "$reg_dir"
+        cat > "$reg_dir/$name.md" <<REVIEWER_REG_EOF
+---
+$frontmatter
+---
+
+@agency/agents/$name/agent.md
+
+Utility subagent for the quality gate. You are launched per-invocation by
+/quality-gate with a focused directive; work read-only and report back. No
+startup sequence, no handoff — the class definition imported above defines your
+focus area.
+REVIEWER_REG_EOF
+    done
+}

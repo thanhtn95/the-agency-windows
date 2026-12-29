@@ -161,6 +161,14 @@ for _component_name in workstream org principal agent project boundary; do
     fi
 done
 
+# Pin the diff base to the commit it names right now. A local branch moves when
+# another agent's work is merged, and HEAD moves with the next commit; either one
+# would invalidate this receipt although the reviewed code did not change.
+# origin/* stays a name: a branch behind origin must be updated and gated again.
+if [[ "$DIFF_BASE" != origin/* ]]; then
+    DIFF_BASE="$(git -C "$REPO_ROOT" rev-parse --verify --quiet "$DIFF_BASE^{commit}" || echo "$DIFF_BASE")"
+fi
+
 # Default hash-d-source
 if [[ -z "$HASH_D_SOURCE" ]]; then
     if [[ "$HASH_D" == "$HASH_C" ]]; then

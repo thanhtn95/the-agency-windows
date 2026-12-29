@@ -156,6 +156,14 @@ else
     # files intent-to-add (`git add -N`) so they surface as new-file diffs —
     # done in a THROWAWAY copy of the index (GIT_INDEX_FILE) so the caller's
     # real staging state is never mutated.
+    # Without this check a missing base (a project with no GitHub remote, or one
+    # not fetched yet) ends the tool with a bare exit code and no message.
+    if ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
+        echo "Error: diff base '$BASE' not found. Fetch it, or pass --base <commit or branch>" >&2
+        echo "  (a project with no remote can use its local default branch)." >&2
+        exit 2
+    fi
+
     WORKING_TMP_INDEX=""
     if [[ "$WORKING" == "true" ]]; then
         DIFF_REF="$BASE"

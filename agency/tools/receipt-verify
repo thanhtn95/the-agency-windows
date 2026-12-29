@@ -81,7 +81,7 @@ verify_receipt() {
     fi
 
     if [[ -z "$current_hash" ]]; then
-        [[ "$quiet" == "false" ]] && echo "BLOCKED: Could not compute current hash for verification" >&2
+        [[ "$quiet" == "false" ]] && echo "BLOCKED: Could not compute current hash for verification (diff base: $base)" >&2
         return 1
     fi
 

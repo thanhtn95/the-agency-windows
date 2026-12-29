@@ -269,7 +269,8 @@ _init_main() {
             local skill_name
             skill_name=$(basename "$skill_dir")
             mkdir -p "$TARGET_DIR/.claude/skills/$skill_name"
-            cp "$skill_dir/SKILL.md" "$TARGET_DIR/.claude/skills/$skill_name/"
+            # The whole folder: some skills run their own scripts/
+            cp -r "$skill_dir." "$TARGET_DIR/.claude/skills/$skill_name/"
         done
     fi
 
@@ -358,6 +359,14 @@ platform:
 telemetry:
   providers: ["jsonl"]
 YAML_EOF
+
+    # The rest of the config, as `agency update` ships it. pr-create, agency deps
+    # and settings-merge read these; agency.yaml was just written for this project.
+    local config_file
+    for config_file in "$AGENCY_SOURCE/agency/config/"*; do
+        [[ -f "$config_file" && "$(basename "$config_file")" != "agency.yaml" ]] || continue
+        cp "$config_file" "$TARGET_DIR/agency/config/"
+    done
 
     # Docs — legacy /agency/REFERENCE/ path (kept as no-op fallback; content
     # lives at /agency/REFERENCE/REFERENCE-*.md now, copied above in Step 3).
@@ -552,7 +561,10 @@ You are the captain of $PROJECT_NAME. You coordinate; you do not write applicati
 CAPTAIN_REG_EOF
     fi
 
-    log_info "Registered captain in .claude/agents/$PRINCIPAL/"
+    source "$(dirname "${BASH_SOURCE[0]}")/_register-reviewers"
+    register_reviewers "$TARGET_DIR" "$TARGET_DIR/.claude/agents/$PRINCIPAL"
+
+    log_info "Registered captain and quality-gate reviewers in .claude/agents/$PRINCIPAL/"
 
     # =====================================================================
     # Step 5b: Repo-level workstream (captain's shared space)

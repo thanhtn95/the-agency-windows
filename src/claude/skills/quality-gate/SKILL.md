@@ -27,13 +27,13 @@ The gate applies to **any artifact type** — code, commands, config, documentat
   - `/phase-complete` → `--base {phase-start-tag}`
   - `/pr-prep` / `/plan-complete` → `--base origin/<default>`
 
-Parse `--base <ref>` out of `$ARGUMENTS` at the start of Step 0. The remainder is the description. If no `--base` is present, set `BASE_REF="origin/$(./agency/tools/resolve-default-branch)"`.
+Parse `--base <ref>` out of `$ARGUMENTS` at the start of Step 0. The remainder is the description. If no `--base` is present, set `BASE_REF="origin/$(./agency/tools/resolve-default-branch)"`. If that ref does not exist because the project has no remote yet, use the local default branch instead (for example `main`), or `HEAD` when you are on that branch. `receipt-sign` records the commit that base points at, so the receipt stays valid when the branch moves.
 
 ## Step 0: Preconditions
 
 1. If `$ARGUMENTS` (after stripping `--base`) is empty, stop and ask what was completed before proceeding.
 2. Run `./agency/tools/skill-verify --quiet`. If it fails, report the missing/invalid skills and stop — the framework is incomplete.
-3. Run `git diff --stat HEAD` and `git status`. If no changed files, report "Nothing to gate — no changes since last commit" and stop.
+3. Run `./agency/tools/git-safe diff --stat HEAD` and `./agency/tools/git-safe status`. If no changed files, report "Nothing to gate — no changes since last commit" and stop.
 4. Collect the list of changed files (staged + unstaged + untracked). This is the review scope.
 5. **Capture Hash A** (original artifact into review): run `./agency/tools/diff-hash --base "$BASE_REF" --working --json` and capture the full SHA-256 from the JSON output. Record as `HASH_A`. This is the state of the code BEFORE any QG work begins. `--working` hashes BASE vs the working tree so the **uncommitted** artifact under review is seen — without it, `diff-hash` compares BASE..HEAD and is blind to uncommitted work, collapsing Hash A onto whatever was last committed (flag #207).
 

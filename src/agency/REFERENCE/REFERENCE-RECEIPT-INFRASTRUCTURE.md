@@ -150,7 +150,7 @@ date: 2026-04-14T18:35
 **Field notes:**
 - `receipt_version: 1` from day one. Tools check version. Forward compatibility: unknown fields are ignored.
 - `hash_d_transcript` is omitted when `hash_d_source` is `auto-approved`.
-- `diff_base` records the exact baseline used in the `diff-hash` invocation.
+- `diff_base` records the exact baseline used in the `diff-hash` invocation. Anything but `origin/*` is stored as the commit SHA it named at signing time, so a branch that moves later does not invalidate the receipt.
 - All `hash_*` fields store full SHA-256. The 7-char display appears only in the Chain of Trust section and the filename.
 
 ---

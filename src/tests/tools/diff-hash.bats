@@ -79,6 +79,14 @@ teardown() {
     [ "$hash1" != "$hash2" ]
 }
 
+@test "diff-hash: a missing base is explained, not a silent exit (isolated)" {
+    cd "$TEST_REPO"
+    # No remote, so the default base (origin/main) does not exist
+    run bash "$DIFF_HASH"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"origin/main"*"not found"* ]]
+}
+
 @test "diff-hash: no diff returns error (isolated)" {
     cd "$TEST_REPO"
     # On main, diffing against itself should produce no diff

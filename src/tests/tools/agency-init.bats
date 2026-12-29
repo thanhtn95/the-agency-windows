@@ -95,6 +95,35 @@ run_agency() {
     assert_output_contains "Unknown command"
 }
 
+@test "agency init: registers every quality-gate reviewer" {
+    local dir="${BATS_TEST_TMPDIR}/test-reviewers" class name
+    mkdir -p "$dir"
+    git -C "$dir" init -b main 2>/dev/null
+    run_agency init "$dir" --principal lan
+    assert_success
+    for class in "$dir"/agency/agents/reviewer-*/agent.md; do
+        name=$(basename "$(dirname "$class")")
+        grep -q "^name: $name$" "$dir/.claude/agents/lan/$name.md"
+        grep -q "^description: ." "$dir/.claude/agents/lan/$name.md"
+        grep -q "^model: ." "$dir/.claude/agents/lan/$name.md"
+        # Each reviewer the skill launches must be one of these
+    done
+    for name in $(grep -oE 'subagent_type: `reviewer-[a-z]+' "${REPO_ROOT}/.claude/skills/quality-gate/SKILL.md" | sed 's/.*`//' | sort -u); do
+        [ -f "$dir/.claude/agents/lan/$name.md" ]
+    done
+}
+
+@test "register_reviewers: fills in what an older project lacks, keeps the rest" {
+    local dir="${BATS_TEST_TMPDIR}/older"
+    mkdir -p "$dir/agency/agents" "$dir/.claude/agents/lan"
+    cp -R "${REPO_ROOT}"/agency/agents/reviewer-* "$dir/agency/agents/"
+    echo "mine" > "$dir/.claude/agents/lan/reviewer-code.md"
+    source "${REPO_ROOT}/agency/tools/lib/_register-reviewers"
+    register_reviewers "$dir" "$dir/.claude/agents/lan"
+    [ "$(cat "$dir/.claude/agents/lan/reviewer-code.md")" = "mine" ]
+    [ -f "$dir/.claude/agents/lan/reviewer-scorer.md" ]
+}
+
 @test "agency init: records the repo name only when there is no git remote" {
     local dir
     for dir in test-local test-remote; do

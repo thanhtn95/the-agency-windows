@@ -495,6 +495,16 @@ _update_main() {
         fi
     fi
 
+    # Reviewer registrations. Projects made before init wrote them have none, and
+    # /quality-gate cannot launch its reviewers without them. They go next to the
+    # captain's registration.
+    if [[ "$DRY_RUN" == "false" ]]; then
+        local captain_reg
+        captain_reg=$(find "$TARGET_DIR/.claude/agents" -name 'captain.md' 2>/dev/null | sort | head -1 || true)
+        source "$(dirname "${BASH_SOURCE[0]}")/_register-reviewers"
+        register_reviewers "$TARGET_DIR" "$(dirname "${captain_reg:-$TARGET_DIR/.claude/agents/captain.md}")"
+    fi
+
     # Tests for framework tools (D41-R15: monofolk issue #102 fix).
     # v46.1: tests moved from tests/tools/ to src/tests/tools/.
     # Adopters receive the BATS suites so they can verify behavior locally
