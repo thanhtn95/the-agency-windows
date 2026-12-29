@@ -1,0 +1,122 @@
+#!/bin/bash
+# agency-windows-shim — makes native Windows python/jq/sqlite3 behave like their
+# Unix counterparts when called from the framework's bash tools.
+#
+# What Problem: on Git Bash the framework's tools reach native .exe programs that
+# (a) end lines with CRLF, so "\r" leaks into every "$(...)" and "read",
+# (b) receive arguments rewritten by MSYS path conversion — jq 'split("/")'
+#     arrives as split("C:/Program Files/Git/"), and
+# (c) in Python's case, are installed as "python", never "python3".
+#
+# How & Why: platform-setup-windows installs this one file into ~/bin as python3,
+# jq and sqlite3 (Git Bash puts ~/bin on PATH for shells and Claude Code hooks).
+# Fixing it here keeps the ~50 tools that call these programs unchanged. The
+# program to emulate is taken from the name the file is invoked as.
+
+# These run many times per hook, and starting a process is slow on Windows — so
+# everything below sticks to bash builtins (no dirname, no $(...)).
+self_dir="${0%/*}"
+name="${0##*/}"
+
+# Set EXE to the first real Windows executable among the given command names.
+# Requiring the "MZ" header skips the Microsoft Store's fake python aliases,
+# which cannot be opened as files.
+find_exe() {
+    local cmd dir magic dirs
+    IFS=: read -r -d '' -a dirs <<< "$PATH:"
+    for cmd in "$@"; do
+        for dir in "${dirs[@]}"; do
+            [[ -f "$dir/$cmd.exe" ]] || continue
+            magic=""
+            { IFS= read -r -n 2 magic < "$dir/$cmd.exe"; } 2>/dev/null
+            [[ "$magic" == "MZ" ]] && { EXE="$dir/$cmd.exe"; return 0; }
+        done
+    done
+    return 1
+}
+
+# Set WIN to the Windows form of an absolute path.
+to_win() {
+    if [[ "$1" =~ ^/([A-Za-z])(/.*)?$ ]]; then
+        WIN="${BASH_REMATCH[1]}:${BASH_REMATCH[2]:-/}"
+    else
+        WIN="$(cygpath -m "$1")"   # /tmp, /usr, ...
+    fi
+}
+
+# winget extends PATH only for new sessions; look in its package dir as well.
+find_winget_exe() {
+    local base path
+    base="${LOCALAPPDATA//\\//}/Microsoft/WinGet/Packages"
+    for path in "$base/$1"_*/"$2.exe" "$base/$1"_*/*/"$2.exe"; do
+        [[ -f "$path" ]] && { EXE="$path"; return 0; }
+    done
+    return 1
+}
+
+missing() {
+    echo "$name: no Windows $name found. Run: ./agency/tools/platform-setup" >&2
+    exit 127
+}
+
+# Append $1 to ARGS, converting it only if it is a path to something real.
+ARGS=()
+add_path_arg() {
+    if [[ "$1" == /* && ( -e "$1" || -d "${1%/*}" ) ]]; then
+        to_win "$1"
+        ARGS+=("$WIN")
+    else
+        ARGS+=("$1")
+    fi
+}
+
+# From here on this script decides what is a path, not MSYS.
+export MSYS2_ARG_CONV_EXCL='*'
+
+case "$name" in
+    python3)
+        find_exe python3 python || { find_exe py && ARGS+=("-3"); } || missing
+        while [[ $# -gt 0 ]]; do
+            # Everything after "-c CODE" is argv; CODE itself is never a path.
+            if [[ "$1" == "-c" && $# -ge 2 ]]; then
+                ARGS+=("$1" "$2"); shift 2
+            else
+                add_path_arg "$1"; shift
+            fi
+        done
+        # UTF-8 everywhere; sitecustomize.py switches stdout/stderr to LF.
+        export PYTHONUTF8=1
+        to_win "$self_dir/agency-python"
+        export PYTHONPATH="$WIN${PYTHONPATH:+;$PYTHONPATH}"
+        exec "$EXE" "${ARGS[@]}"
+        ;;
+    jq)
+        find_exe jq || find_winget_exe jqlang.jq jq || missing
+        ARGS=("-b")   # binary output: LF, not CRLF
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --arg|--argjson)
+                    ARGS+=("${@:1:3}"); shift "$(( $# < 3 ? $# : 3 ))" ;;
+                --slurpfile|--rawfile)
+                    ARGS+=("${@:1:2}"); shift "$(( $# < 2 ? $# : 2 ))"
+                    [[ $# -gt 0 ]] && { add_path_arg "$1"; shift; } ;;
+                --args|--jsonargs)
+                    ARGS+=("$@"); break ;;
+                *)
+                    add_path_arg "$1"; shift ;;
+            esac
+        done
+        exec "$EXE" "${ARGS[@]}"
+        ;;
+    sqlite3)
+        find_exe sqlite3 || find_winget_exe SQLite.SQLite sqlite3 || missing
+        for arg in "$@"; do add_path_arg "$arg"; done
+        [[ -t 1 ]] && exec "$EXE" "${ARGS[@]}"
+        "$EXE" "${ARGS[@]}" | sed -u 's/\r$//'
+        exit "${PIPESTATUS[0]}"
+        ;;
+    *)
+        echo "agency-windows-shim: install as python3, jq or sqlite3 (got: $name)" >&2
+        exit 2
+        ;;
+esac

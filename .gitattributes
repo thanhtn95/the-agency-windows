@@ -1,0 +1,3 @@
+# Framework files must keep LF: a Windows checkout with core.autocrlf=true would
+# otherwise turn them into CRLF, and bash cannot run CRLF scripts.
+* text=auto eol=lf

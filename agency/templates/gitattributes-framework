@@ -1,0 +1,6 @@
+# Agency framework-managed line endings
+# Framework files must keep LF: a Windows checkout with core.autocrlf=true would
+# otherwise turn them into CRLF, and bash cannot run CRLF scripts.
+agency/** text=auto eol=lf
+.claude/** text=auto eol=lf
+usr/** text=auto eol=lf

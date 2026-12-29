@@ -1,0 +1,33 @@
+#!/bin/bash
+#
+# _rsync — sourced helper: guarantees an `rsync` command for local tree syncs.
+#
+# What Problem: Windows has no rsync, and `agency update` depends on it.
+# How & Why: when rsync is installed it is used as-is. Otherwise `rsync` becomes
+# a function backed by _sync_tree.py (stdlib only), which implements exactly the
+# options our tools pass and rejects anything else.
+#
+# Usage: source this file, then call rsync normally. Sourcing returns 1 (with a
+# message) if neither rsync nor python3 is available.
+
+if ! command -v rsync >/dev/null 2>&1; then
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "rsync (or python3, as a fallback) is required. Run: ./agency/tools/platform-setup" >&2
+        return 1
+    fi
+    _SYNC_TREE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_sync_tree.py"
+
+    rsync() {
+        local args=()
+        # Join "--exclude X" so a pattern like /usr is never mistaken for a path
+        # and rewritten by Git Bash.
+        while [[ $# -gt 0 ]]; do
+            if [[ "$1" == "--exclude" && $# -ge 2 ]]; then
+                args+=("--exclude=$2"); shift 2
+            else
+                args+=("$1"); shift
+            fi
+        done
+        python3 "$_SYNC_TREE" "${args[@]}"
+    }
+fi

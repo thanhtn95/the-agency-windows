@@ -1,0 +1,159 @@
+#!/bin/bash
+#
+# platform-setup-windows — Windows (Git Bash) platform provider for Agency
+#
+# Usage: ./agency/tools/platform-setup-windows [--all] [--skip-packages]
+#        ./agency/tools/platform-setup [--all]  (dispatches here)
+#
+# Installs missing CLI tools with winget, then installs the python3/jq/sqlite3
+# shims into ~/bin (see lib/_windows-shim for why they are needed).
+#
+
+set -euo pipefail
+
+# Source log helper for telemetry
+SCRIPT_DIR="${SCRIPT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+if [[ -f "$SCRIPT_DIR/lib/_log-helper" ]]; then
+    source "$SCRIPT_DIR/lib/_log-helper"
+fi
+
+# Tool version
+TOOL_VERSION="1.0.0"
+
+INSTALL_ALL=false
+SKIP_PACKAGES=false
+
+for arg in "$@"; do
+    case $arg in
+        --version|-v) echo "platform-setup-windows $TOOL_VERSION"; exit 0 ;;
+        --verbose) ;;  # accepted for parity with the other providers
+        --all) INSTALL_ALL=true ;;
+        --skip-packages) SKIP_PACKAGES=true ;;
+        --help|-h)
+            echo "platform-setup-windows - Setup CLI tools for The Agency on Windows (Git Bash)"
+            echo ""
+            echo "Usage: ./agency/tools/platform-setup-windows [--all] [--skip-packages]"
+            echo ""
+            echo "Options:"
+            echo "  --all            Install all recommended tools (default: essential only)"
+            echo "  --skip-packages  Install only the ~/bin shims, no winget packages"
+            echo "  --version, -v    Show tool version"
+            echo "  --help, -h       Show this help"
+            exit 0
+            ;;
+        *) echo "Unknown option: $arg" >&2; exit 1 ;;
+    esac
+done
+
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) ;;
+    *) echo "platform-setup-windows: this script is for Windows (Git Bash) only" >&2; exit 1 ;;
+esac
+
+SHIM_DIR="$HOME/bin"
+SHIM_MARKER="agency-windows-shim"
+FAILED=0
+
+RUN_ID=$(log_start "platform-setup-windows" "$@" 2>/dev/null) || true
+trap 'log_end "$RUN_ID" "failure" $? 0 "Unexpected exit" 2>/dev/null || true' EXIT
+
+# install_package <winget-id> <description> <probe command...>
+# The probe decides whether the tool is already usable.
+install_package() {
+    local id="$1" desc="$2"
+    shift 2
+    if "$@" >/dev/null 2>&1; then
+        echo "  ✓ $desc - already installed"
+    elif ! command -v winget >/dev/null 2>&1; then
+        echo "  ✗ $desc - winget not found; install $id manually" >&2
+        FAILED=$((FAILED + 1))
+    elif winget install --id "$id" -e --source winget; then
+        echo "  ✓ $desc - installed"
+    else
+        echo "  ✗ $desc - winget could not install $id" >&2
+        FAILED=$((FAILED + 1))
+    fi
+}
+
+install_shims() {
+    local name target
+    mkdir -p "$SHIM_DIR/agency-python"
+    for name in python3 jq sqlite3; do
+        target="$SHIM_DIR/$name"
+        if [[ -e "$target" ]] && ! grep -q "$SHIM_MARKER" "$target"; then
+            echo "  ✗ $target exists and is not ours - left unchanged" >&2
+            FAILED=$((FAILED + 1))
+            continue
+        fi
+        cp "$SCRIPT_DIR/lib/_windows-shim" "$target"
+        chmod +x "$target"
+        echo "  ✓ $target"
+    done
+    cp "$SCRIPT_DIR/lib/_windows-sitecustomize.py" "$SHIM_DIR/agency-python/sitecustomize.py"
+}
+
+# check <description> <command...> — final proof through the shims themselves
+check() {
+    local desc="$1"
+    shift
+    if "$@" >/dev/null 2>&1; then
+        echo "  ✓ $desc"
+    else
+        echo "  ✗ $desc" >&2
+        FAILED=$((FAILED + 1))
+    fi
+}
+
+PY_FLOOR='import sys; sys.exit(sys.version_info < (3, 13))'
+
+echo "platform-setup-windows [run: ${RUN_ID:-none}]"
+echo ""
+echo "Shims (python3, jq, sqlite3):"
+install_shims
+export PATH="$SHIM_DIR:$PATH"
+
+if [[ "$SKIP_PACKAGES" != "true" ]]; then
+    echo ""
+    echo "Essential tools:"
+    install_package Python.Python.3.13 "Python 3.13+" "$SHIM_DIR/python3" -c "$PY_FLOOR"
+    install_package jqlang.jq "jq" "$SHIM_DIR/jq" --version
+    install_package SQLite.SQLite "sqlite3" "$SHIM_DIR/sqlite3" --version
+    install_package GitHub.cli "GitHub CLI" command -v gh
+
+    if [[ "$INSTALL_ALL" == "true" ]]; then
+        echo ""
+        echo "Enhanced tools:"
+        install_package MikeFarah.yq "yq" command -v yq
+        install_package junegunn.fzf "fzf" command -v fzf
+        install_package sharkdp.bat "bat" command -v bat
+        install_package BurntSushi.ripgrep.MSVC "ripgrep" command -v rg
+    fi
+fi
+
+echo ""
+echo "Verifying:"
+check "python3 is 3.13+" "$SHIM_DIR/python3" -c "$PY_FLOOR"
+check "jq runs" "$SHIM_DIR/jq" -n 1
+check "sqlite3 runs" "$SHIM_DIR/sqlite3" :memory: "SELECT 1"
+
+
+# Symlinks need a Windows setting only the user can change, so advise, don't fail.
+probe="$(mktemp -d)"
+touch "$probe/target"
+if MSYS=winsymlinks:nativestrict ln -s "$probe/target" "$probe/link" 2>/dev/null; then
+    echo "  ✓ symlinks work"
+else
+    echo "  ! symlinks are off - sandbox commands need them. Turn on Developer Mode:"
+    echo "    Settings > System > For developers (or run: start ms-settings:developers)"
+fi
+rm -rf "$probe"
+
+echo ""
+trap - EXIT
+if [[ $FAILED -gt 0 ]]; then
+    echo "$FAILED step(s) failed - see above. If Python was just installed, open a new terminal and re-run."
+    log_end "$RUN_ID" "failure" 1 0 "$FAILED step(s) failed" 2>/dev/null || true
+    exit 1
+fi
+echo "Setup complete. Restart Claude Code so its hooks see the new tools."
+log_end "$RUN_ID" "success" 0 0 "Windows setup complete" 2>/dev/null || true
