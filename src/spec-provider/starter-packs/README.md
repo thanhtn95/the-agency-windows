@@ -89,3 +89,7 @@ To add a new pack:
 ---
 
 _Starter Packs: Infrastructure as documentation_
+
+## Packs used by skills
+
+`nestjs-prototype` (`/service-add`) and `nextjs-app` (`/ui-add`) are in `agency/templates/starter-packs/`, because they have to be installed with the framework for those skills to work.

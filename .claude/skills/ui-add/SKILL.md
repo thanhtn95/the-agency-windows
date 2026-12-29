@@ -6,7 +6,7 @@ description: Add a frontend app (Next.js) to an existing workstream using a SPEC
 
 Add a frontend app to an existing workstream. Fills the gap where a workstream exists but needs a new UI — a payment UI for the payments workstream, an admin panel for ops, etc.
 
-Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + workstream + port), the **PROVIDER** is the starter pack at `claude/starter-packs/<type>/`.
+Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + workstream + port), the **PROVIDER** is the starter pack at `agency/templates/starter-packs/<type>/`.
 
 ## Arguments
 
@@ -25,19 +25,23 @@ Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + wor
 /ui-add marketing --workstream marketing --base-path /mkt
 ```
 
+## What it needs
+
+A JavaScript workspace at the repo root whose package list includes `apps/*`.
+
 ## What it does
 
 1. Validates name (kebab-case, not reserved), workstream (exists), starter pack (exists), no collision (`apps/<name>/` must not exist)
 2. Allocates a free port in the frontend range (4100–4199) by scanning `docker-compose.dev.yml`, unless `--port` is provided
 3. Invokes the starter pack's `install.sh` which scaffolds the app files
-4. Updates `agency/config/topology.yaml` — adds a `frontend` service entry with `wires_from: [backend]`
+4. Updates `agency/config/topology.yaml` (created if missing) — adds a `frontend` service entry with `wires_from: [backend]`
 5. Reports next steps (e.g. pnpm install, pnpm dev — actual commands depend on your configured package manager)
 
 ## What it does NOT do (v1)
 
 - Does not edit `docker-compose.dev.yml` — add the service block manually if needed for the full stack
 - Does not install deps (run your package manager's install at repo root, e.g. `pnpm install`)
-- Does not init shadcn/Tailwind (uses `@of/ui` workspace package instead)
+- Does not set up Tailwind, shadcn/ui or a shared UI package
 - Does not wire Vercel / Fly.io (cloud providers are separate)
 - Does not update agency.yaml
 
@@ -45,11 +49,11 @@ Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + wor
 
 - Safe to re-run on `--dry-run`
 - Refuses to write over existing files (non-zero exit if `apps/<name>/` exists)
-- Topology patch is idempotent: reports "already present" if the service is in topology.yaml with matching fields
+- Refuses if the app is already in topology.yaml
 
 ## Available starter packs
 
-- **nextjs-app** (v1 default) — Next.js 16 + React 19 + `@of/ui` workspace, Dockerfile, `basePath: /<name>`
+- **nextjs-app** (v1 default) — Next.js 16 + React 19, Dockerfile, `basePath: /<name>`
 
 ## Instructions
 

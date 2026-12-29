@@ -24,7 +24,7 @@ fi
 [ -d "$HOME/.asdf/shims" ] && export PATH="$HOME/.asdf/shims:$PATH"
 
 # --- Constants ---
-AGENCY_REPO="$HOME/code/the-agency"
+AGENCY_REPO="${AGENCY_REPO:-$HOME/code/the-agency}"   # your local clone
 MONOFOLK_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || echo "")"
 
 # --- Args ---
@@ -45,6 +45,7 @@ show_help() {
     echo "  --auto-merge          Squash-merge the PR immediately (default: create PR only)"
     echo ""
     echo "Path mapping (auto, v46.1 Great Rename):"
+    echo "  agency/X                          → agency/X                   # same layout"
     echo "  claude/tools/<framework-dev>      → src/tools-developer/X      # never-shipped devtools"
     echo "  claude/tools/X                    → agency/tools/X             # customer runtime"
     echo "  claude/tools/tests/X              → src/tests/tools/X          # BATS/sh tests"
@@ -65,6 +66,8 @@ show_help() {
     echo "Options:"
     echo "  --version    Show version"
     echo "  --help       Show this help"
+    echo ""
+    echo "Set AGENCY_REPO if your clone of the-agency is not at ~/code/the-agency."
 }
 
 # Parse args
@@ -145,10 +148,14 @@ resolve_target() {
     local rel="${src#$MONOFOLK_ROOT/}"
 
     case "$rel" in
+        agency/*)
+            # Same layout as the-agency since v46.1
+            echo "$rel"
+            ;;
         claude/tools/tests/*)
             echo "src/tests/tools/$(basename "$rel")"
             ;;
-        claude/tools/skill-audit|claude/tools/skill-create|claude/tools/skill-upgrade|claude/tools/agency-verify*|claude/tools/agency-health*|claude/tools/upstream-port|claude/tools/tool-create|claude/tools/tool-version-add|claude/tools/service-add|claude/tools/ui-add|claude/tools/changelog-monitor|claude/tools/ci-monitor|claude/tools/audit-log-*|claude/tools/enforcement-audit|claude/tools/gate-check|claude/tools/git-rename-tree|claude/tools/hookify-rule-canary|claude/tools/iscp-migrate|claude/tools/lint-embedded-python|claude/tools/opportunities|claude/tools/ref-inventory-gen|claude/tools/ref-sweep-allowlist.txt|claude/tools/reset-rollback|claude/tools/subagent-diff-verify|claude/tools/subagent-overlap-check|claude/tools/subagent-scope-check|claude/tools/test-full-suite|claude/tools/agency-sweep|claude/tools/agent-bootstrap)
+        claude/tools/skill-audit|claude/tools/skill-create|claude/tools/skill-upgrade|claude/tools/agency-verify*|claude/tools/agency-health*|claude/tools/tool-create|claude/tools/tool-version-add|claude/tools/audit-log-*|claude/tools/enforcement-audit|claude/tools/gate-check|claude/tools/git-rename-tree|claude/tools/hookify-rule-canary|claude/tools/iscp-migrate|claude/tools/lint-embedded-python|claude/tools/opportunities|claude/tools/ref-inventory-gen|claude/tools/ref-sweep-allowlist.txt|claude/tools/reset-rollback|claude/tools/subagent-diff-verify|claude/tools/subagent-overlap-check|claude/tools/subagent-scope-check|claude/tools/test-full-suite|claude/tools/agency-sweep|claude/tools/agent-bootstrap)
             # Framework-dev-only tools — never shipped to adopters
             echo "src/tools-developer/$(basename "$rel")"
             ;;

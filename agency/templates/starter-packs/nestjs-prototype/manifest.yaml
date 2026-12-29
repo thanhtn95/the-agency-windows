@@ -4,7 +4,7 @@
 # SPEC-PROVIDER: this pack is the PROVIDER for the spec
 #   { type: compute, language: typescript, framework: nestjs }
 #
-# Read by: claude/tools/service-add (via tools/service-add.ts)
+# Read by: agency/tools/service-add
 
 name: nestjs-prototype
 version: 1.0.0
@@ -19,11 +19,11 @@ emits:
     - path: apps/backend/src/prototype/{{name}}/{{name}}.controller.spec.ts
     - path: docs/prototype/{{name}}/build-manifest.json
 
-# What topology.yaml entry the pack expects the caller (service-add.ts) to create
+# What topology.yaml entry the pack expects the caller (service-add) to create
 topology:
   type: compute
   # Backend is the sole compute service in v1 — this prototype rides inside the backend app.
-  # service-add.ts does NOT add a separate topology entry for a prototype; it only updates
+  # service-add does NOT add a separate topology entry for a prototype; it only updates
   # the registry. This field is informational.
   shares_service: backend
 

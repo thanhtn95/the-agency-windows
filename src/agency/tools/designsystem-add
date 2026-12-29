@@ -38,7 +38,9 @@ log_step() { [[ "$VERBOSE" == "true" ]] && echo -e "${BLUE}[STEP]${NC} $1" || tr
 verbose_echo() { [[ "$VERBOSE" == "true" ]] && echo "$@" || true; }
 
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+# A project can keep its own template; otherwise use the one that ships.
 TEMPLATE_DIR="$PROJECT_ROOT/agency/knowledge/design-systems/_template"
+[[ -d "$TEMPLATE_DIR" ]] || TEMPLATE_DIR="$PROJECT_ROOT/agency/templates/design-system"
 DESIGN_SYSTEMS_DIR="$PROJECT_ROOT/agency/knowledge/design-systems"
 
 # Defaults

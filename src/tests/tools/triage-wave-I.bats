@@ -202,24 +202,21 @@ setup() {
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Issue #363 — ci-monitor lacks state-transition dedup
-# Status: needs-1B1 — tool lives in src/tools-developer/, skill references
-#         agency/tools path (mismatch); design choice A/B/C for cache strategy
+# Status: path fixed, the tool now ships in agency/tools/. Still open: design
+#         choice A/B/C for cache strategy
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "issue #363: ci-monitor still emits on every poll (no state cache)" {
     # Exposing test: the ci-monitor loop does not read or write a state
     # cache file. Guards current behavior; flips when fix lands.
-    run grep -E 'ci-monitor-state|last-seen|state_cache|previous_state' "$REPO_ROOT/src/tools-developer/ci-monitor"
+    run grep -E 'ci-monitor-state|last-seen|state_cache|previous_state' "$REPO_ROOT/agency/tools/ci-monitor"
     [ "$status" -ne 0 ]
 }
 
-@test "issue #363: monitor-ci skill references agency/tools path (mismatch to src/tools-developer)" {
-    # Architectural observation: skill doc points at agency/tools/ but
-    # tool lives in src/tools-developer/. Fix path depends on principal's
-    # decision re: tool promotion.
+@test "issue #363: monitor-ci skill points at a tool that ships" {
     run grep -E 'agency/tools/ci-monitor' "$REPO_ROOT/.claude/skills/monitor-ci/SKILL.md"
     [ "$status" -eq 0 ]
-    [ ! -f "$REPO_ROOT/agency/tools/ci-monitor" ]
+    [ -x "$REPO_ROOT/agency/tools/ci-monitor" ]
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

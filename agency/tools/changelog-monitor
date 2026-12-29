@@ -11,7 +11,7 @@
 # and surfaces what matters.
 #
 # Usage: With Monitor tool — "monitor Claude Code changelog for new releases"
-# Standalone: ./claude/tools/changelog-monitor [--interval N]
+# Standalone: ./agency/tools/changelog-monitor [--interval N]
 #
 # Written: 2026-04-10 during captain session (35.2 — changelog awareness)
 
@@ -70,8 +70,9 @@ while true; do
     LAST_HASH=$(cat "$HASH_FILE" 2>/dev/null || echo "none")
 
     if [[ "$CURRENT_HASH" != "$LAST_HASH" ]]; then
-        # Changelog changed — extract the latest entry (everything before the second ## heading)
-        LATEST=$(echo "$CONTENT" | awk '/^## /{count++; if(count==2) exit} {print}')
+        # Changelog changed — extract the latest entry (everything before the second ## heading).
+        # awk must read to the end: exiting early kills echo, and pipefail then ends this script.
+        LATEST=$(echo "$CONTENT" | awk '/^## /{count++} count<2')
 
         echo "[CHANGELOG] Claude Code changelog updated!"
         echo "$LATEST"

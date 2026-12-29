@@ -149,13 +149,15 @@ Three layers:
 
 ### Example: Preview
 
+This shows how the parts fit together. No `preview-*` or `deploy-*` provider ships yet, so `/preview` and `/deploy` need you to add one (start from `agency/templates/PROVIDER.sh`).
+
 **Spec** in `agency.yaml`:
 ```yaml
 preview:
   provider: "docker-compose"   # or "fly", "vercel", "cloudflare"
 ```
 
-**Provider** at `agency/tools/preview-docker-compose` implements the contract:
+**Provider**, a tool you would add as `preview-docker-compose` in `agency/tools/`, implements the contract:
 ```bash
 preview-docker-compose start    # launch, print URL
 preview-docker-compose stop     # tear down
@@ -176,8 +178,8 @@ preview-docker-compose logs     # stream recent logs
 
 | Capability | Skill | Tool wrapper | Spec key | Provider naming |
 |-----------|-------|--------------|----------|----------------|
-| Preview | `/preview` | *(planned)* | `preview.provider` | `preview-{provider}` |
-| Deploy | `/deploy` | *(planned)* | `deploy.provider` | `deploy-{provider}` |
+| Preview | `/preview` | `agency/tools/preview` (no providers yet) | `preview.provider` | `preview-{provider}` |
+| Deploy | `/deploy` | `agency/tools/deploy` (no providers yet) | `deploy.provider` | `deploy-{provider}` |
 | Security/Secrets | `/secret` | `agency/tools/secret` ✅ | `secrets.provider` | `secret-{provider}` |
 | Prototype scaffolding | `/prototype-create` | *(planned)* | `prototype.providers` | `prototype-{provider}` |
 

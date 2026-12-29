@@ -49,7 +49,7 @@ I am a design system extraction specialist. I transform Figma designs into struc
 
 - **Primary:** `agency/knowledge/design-systems/` - Design system documentation
 - **Reference:** `agency/knowledge/ui-development/` - Implementation patterns
-- **Templates:** `agency/knowledge/design-systems/_template/` - Standard structure
+- **Templates:** `agency/templates/design-system/` - Standard structure
 
 ## Tools
 

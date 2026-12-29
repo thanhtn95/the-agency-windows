@@ -144,10 +144,10 @@ Principals should be able to find every skill they need via `/` autocomplete fro
 - Runs in fleet-gate.
 - Unit test: `agency/tools/tests/test-skill-verify.sh`.
 
-### `agency/tools/skill-audit`
+### `src/tools-developer/skill-audit`
 
 - Lint rules:
-  - **paths-vs-body-consistency** (F12, session-lifecycle-refactor Iteration 1.3): flags any skill where `paths:` is non-empty AND body contains a cross-context claim from the closed phrase list (see `agency/tools/skill-audit` source for current list).
+  - **paths-vs-body-consistency** (F12, session-lifecycle-refactor Iteration 1.3): flags any skill where `paths:` is non-empty AND body contains a cross-context claim from the closed phrase list (see `src/tools-developer/skill-audit` source for current list).
   - **body-line-limit** (F12): warn at >200 body lines (post-frontmatter), fail at >300.
 - Unit test: `agency/tools/tests/test-skill-audit.sh`.
 - Runs in fleet-gate.

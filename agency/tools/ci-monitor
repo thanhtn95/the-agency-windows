@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What Problem: Agents need visibility into CI status — failed GitHub Actions
-# runs on main or failing checks on open PRs — without burning tokens on
+# runs on the default branch or failing checks on open PRs — without burning tokens on
 # constant polling loops. The Monitor tool can watch a background script and
 # react to output lines in real-time, but needs a script that only outputs
 # when there are actionable failures (completely silent when everything is
@@ -15,7 +15,7 @@
 # when-clean pattern).
 #
 # Usage: With Monitor tool — ask Claude to "monitor CI using ci-monitor"
-# Standalone: ./claude/tools/ci-monitor [--interval N] [--repo OWNER/REPO]
+# Standalone: ./agency/tools/ci-monitor [--interval N] [--repo OWNER/REPO]
 #
 # Written: 2026-04-12 during devex session (contribution model rollout)
 
@@ -97,15 +97,19 @@ if ! gh auth status &>/dev/null; then
     exit 1
 fi
 
+# Not every repo calls it main
+BRANCH=$(gh repo view "$REPO" --json defaultBranchRef --jq '.defaultBranchRef.name' 2>/dev/null) || BRANCH=""
+BRANCH="${BRANCH:-main}"
+
 while true; do
-    # Check main branch workflow run failures (last 5 runs)
-    FAILED=$(gh run list --repo "$REPO" --branch main --status failure --limit 5 \
+    # Check default branch workflow run failures (last 5 runs)
+    FAILED=$(gh run list --repo "$REPO" --branch "$BRANCH" --status failure --limit 5 \
         --json conclusion,name,createdAt,url 2>/dev/null || echo "[]")
 
     if [[ "$FAILED" != "[]" && "$FAILED" != "null" ]]; then
         FAIL_COUNT=$(echo "$FAILED" | jq 'length' 2>/dev/null || echo "0")
         if [[ "$FAIL_COUNT" -gt 0 ]]; then
-            echo "[CI] Main branch failures detected ($FAIL_COUNT):"
+            echo "[CI] Main branch failures detected ($FAIL_COUNT on $BRANCH):"
             echo "$FAILED" | jq -r '.[] | "  - \(.name) (\(.createdAt)): \(.url)"'
         fi
     fi

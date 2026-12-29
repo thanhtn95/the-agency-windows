@@ -115,17 +115,14 @@ cp .claude/settings.local.json.example .claude/settings.local.json
 
 See `PERMISSIONS.md` for the full model and examples.
 
-## Secrets - First-Time Setup
+## Secrets
 
-These `vault` commands need a separate secret server that is not included. See the note at the top of `REFERENCE-SECRETS.md` for what works today.
-
-If the vault is locked or uninitialized:
 ```bash
-./agency/tools/secret vault unlock    # Unlock for session
-./agency/tools/secret vault init      # First-time initialization
+./agency/tools/secret set github-token    # asks for the value
+./agency/tools/secret get github-token
 ```
 
-See `SECRETS.md` for complete reference (vault management, access control, audit logging, migration).
+They are kept in your operating system's own protected storage. See `REFERENCE-SECRETS.md` for other options.
 
 ## Starter Packs
 

@@ -13,7 +13,7 @@ Architecture documentation for the Agent Dispatch and Unified Messaging systems.
 >
 > **Current working state:** use the tools that exist today:
 > - `./agency/tools/dispatch` — intra-repo agent-to-agent messaging, flag queue (SQLite-backed, ISCP-DB)
-> - `./agency/tools/collaborate` — cross-repo coordination (the-agency ↔ monofolk, the-agency-group)
+> - `./agency/tools/collaboration` — cross-repo coordination (the-agency ↔ monofolk, the-agency-group)
 > - `./agency/tools/flag` — self-queue capture for later 1B1
 > - `./agency/tools/dispatch-monitor` — event-driven notification
 >
@@ -21,6 +21,8 @@ Architecture documentation for the Agent Dispatch and Unified Messaging systems.
 > Do not rely on the `msg` examples below until this notice is removed.
 
 ## Overview
+
+> **Design only.** The rest of this document describes `agency-service`, which is not part of this repo. The queue commands below do not exist in today's `dispatch` tool; run `./agency/tools/dispatch --help` for the ones that do.
 
 Two complementary services built into agency-service:
 
@@ -86,9 +88,9 @@ GET  /api/message/stats             — Statistics
 
 Originally specified as `./agency/tools/msg` with `send`, `read`, `broadcast`, `thread`, and `ack` subcommands — that form is **retired pending re-design** (see notice at top of document, issue #414).
 
-**Use today:** `./agency/tools/dispatch create --to <agent> --subject "..." --body "..."` for direct agent-to-agent messaging; `./agency/tools/collaborate` for cross-repo.
+**Use today:** `./agency/tools/dispatch create --to <agent> --subject "..." --body "..."` for direct agent-to-agent messaging; `./agency/tools/collaboration` for cross-repo.
 
-Migration paths from `./agency/tools/collaborate`, `collaboration-respond`, `news-post`, `news-read`, `message-send`, `message-read`, and `dispatch-collaborations` to the future unified tool will be documented when the real `msg` (or its replacement) ships.
+Migration paths from the retired `collaborate`, `collaboration-respond`, `news-post`, `news-read`, `message-send`, `message-read`, and `dispatch-collaborations` to the future unified tool will be documented when the real `msg` (or its replacement) ships.
 
 ## Dispatch Queue
 
@@ -157,8 +159,6 @@ GET  /api/dispatch/instance/list             — List instances
 ./agency/tools/dispatch list --status pending    # List items
 ./agency/tools/dispatch instances                # Active instances
 ```
-
-Shortcut: `./agency/tools/dispatch-request REQUEST-jordan-0065 [--agent captain]`
 
 ## Hook Integration
 

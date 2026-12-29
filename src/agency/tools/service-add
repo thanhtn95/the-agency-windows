@@ -1,0 +1,14 @@
+#!/bin/bash
+#
+# service-add - add a NestJS prototype module to an existing backend
+#
+# Usage: ./agency/tools/service-add <name> --workstream <ws> [options]   (--help for all)
+#
+# The work happens in lib/_scaffold.py; the files come from
+# agency/templates/starter-packs/.
+#
+
+# pwd -W and MSYS_NO_PATHCONV: Git Bash would turn "--base-path /app" into a C:\ path
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && { pwd -W 2>/dev/null || pwd; })"
+export MSYS_NO_PATHCONV=1
+exec python3 "$dir/lib/_scaffold.py" service-add "$@"

@@ -6,7 +6,7 @@ description: Add a backend service (NestJS prototype module) to an existing work
 
 Add a backend prototype module to an existing workstream. This fills the gap where a workstream exists but needs a new service added (second prototype, reusable service, etc.).
 
-Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + workstream), the **PROVIDER** is the starter pack at `claude/starter-packs/<type>/`.
+Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + workstream), the **PROVIDER** is the starter pack at `agency/templates/starter-packs/<type>/`.
 
 ## Arguments
 
@@ -24,6 +24,10 @@ Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + wor
 /service-add ledger --workstream payments --description "transaction ledger"
 /service-add billing-api --workstream billing --owner "Jordan & Claude"
 ```
+
+## What it needs
+
+A NestJS backend at `apps/backend` with `src/prototype/prototype.registry.ts` (exports a `PROTOTYPE_REGISTRY` array), `prototype-auth.guard.ts`, and the build manifest helper that the generated service imports. Without the registry it stops before writing anything.
 
 ## What it does
 
@@ -44,13 +48,13 @@ Uses the SPEC-PROVIDER pattern: the **SPEC** is the skill invocation (name + wor
 
 - Safe to re-run on `--dry-run`
 - Refuses to write over existing files (non-zero exit if `apps/backend/src/prototype/<name>/` exists)
-- Registry patch is idempotent: skips import/entry if already present
+- Refuses if the registry already has an entry with that name
 
 ## Available starter packs
 
 - **nestjs-prototype** (v1 default) — NestJS module + controller + service + spec, manifest-backed (no DB dependency)
 
-To add a new starter pack, see `claude/starter-packs/README.md`.
+To add a new starter pack, see `agency/templates/starter-packs/`.
 
 ## Instructions
 

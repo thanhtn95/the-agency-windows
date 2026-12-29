@@ -1,42 +1,60 @@
 # Secrets Management
 
-**CRITICAL: All secrets MUST be stored in the Secret Service. NEVER commit secrets to the codebase.**
+**CRITICAL: Never commit secrets to the codebase.** Store them with `./agency/tools/secret` (or `/secret` in Claude Code).
 
-The Agency provides a pluggable secrets interface. The default provider is `vault` (Agency's built-in). Override via `agency.yaml`:
+Where they go depends on the provider in `agency/config/agency.yaml`:
 
 ```yaml
 secrets:
-  provider: "vault"  # Options: vault, doppler, env, custom
+  provider: "keyring"  # Options: keyring, doppler, vault
 ```
 
-| Provider | Description | Setup |
-|----------|-------------|-------|
-| `vault` | Agency built-in (default) | `./agency/tools/secret vault init` |
-| `doppler` | Doppler.com integration | Install Doppler CLI, configure project |
-| `env` | Environment variables | Create `.env` in project root |
-| `custom` | Custom via starter pack | See `claude/starter-packs/` |
+| Provider | Where secrets live | Setup |
+|----------|--------------------|-------|
+| `keyring` | Your operating system's own protected storage (default) | None. On Linux, install `libsecret-tools` |
+| `doppler` | Doppler.com, shared with your team | Install the Doppler CLI, configure the project |
+| `vault` | A separate secret server | **Not included.** See [The vault provider](#the-vault-provider) |
 
-> **The `vault` provider does not work out of the box.** It is a client for a separate secret server on port 3141, and that server is not included in this repo or in the original project. Until you run such a server, use `doppler`: install the Doppler CLI and set `provider: "doppler"`. There are no `env` or `custom` provider tools yet either.
+Projects set up before `keyring` existed say `vault` in their `agency.yaml`. Change it to `keyring` to use the default.
 
 ## Quick Reference
 
-### Most Common Operations
-
 ```bash
-# Retrieve a secret (for use in scripts/tools)
-./agency/tools/secret get secret-name
-
-# Store a new secret
-./agency/tools/secret create my-secret --type=api_key --service=GitHub
-
-# List available secrets
+./agency/tools/secret set github-token          # asks for the value
+./agency/tools/secret set tls-key < key.pem     # or reads it from a file
+./agency/tools/secret get github-token
 ./agency/tools/secret list
-
-# Unlock the vault (if locked)
-./agency/tools/secret vault unlock
+./agency/tools/secret rotate github-token       # replace the value
+./agency/tools/secret delete github-token
+./agency/tools/secrets-scan                     # look for secrets committed to the repo
 ```
 
-## Vault Management
+Use a secret without showing it:
+
+```bash
+GH_TOKEN=$(./agency/tools/secret get github-token) gh run list
+```
+
+## The keyring provider
+
+- Secrets belong to your user on this computer, and to one project. Worktrees of that project share them.
+- Windows protects them with the Data Protection API, macOS with Keychain, Linux with the Secret Service (GNOME Keyring or KWallet).
+- Names are listed in `~/.agency/secrets/<project>/`. On Windows the encrypted value is in the same file.
+- Any program you run as yourself can read them, including agents. There are no grants and no audit log.
+- They are not backed up and do not move to another computer. Keep the originals in a password manager.
+
+## Moving from .env files
+
+1. Add each value: `./agency/tools/secret set anthropic-api-key`
+2. Check the names: `./agency/tools/secret list`
+3. Change scripts to use `./agency/tools/secret get`
+4. Delete the `.env` file, and make sure it is in `.gitignore`
+
+## The vault provider
+
+**Everything below needs a secret server that is not included in this repo or in the original project.** `secret-vault` is only its client. It adds a passphrase, tags, per-agent grants and an audit log. To use it, run a server that offers the API described at the end and set `provider: "vault"`.
+
+### Vault Management
 
 The vault protects all secrets with a master passphrase using Argon2id key derivation and AES-256-GCM encryption.
 
@@ -62,7 +80,7 @@ The vault automatically locks after 30 minutes of inactivity for security.
 
 `secret vault unlock` also creates a session token and prints it. Export it as `VAULT_SESSION_TOKEN` before starting Claude Code to keep the vault accessible during your session without repeated unlocking.
 
-## Creating Secrets
+### Creating Secrets
 
 ### Basic Usage
 
@@ -96,7 +114,7 @@ You'll be prompted to enter the secret value securely (input is hidden).
 ./agency/tools/secret create cert --type=certificate --service=AWS --file=./cert.pem
 ```
 
-## Retrieving Secrets
+### Retrieving Secrets
 
 ### Get Secret Value
 
@@ -122,7 +140,7 @@ Shows metadata (type, service, description) without revealing the secret value. 
 ./agency/tools/secret list --type=api_key       # Filter by type
 ```
 
-## Integration with Tools
+### Integration with Tools
 
 ### Tagging for Tool Use
 
@@ -152,7 +170,7 @@ eval $(./agency/tools/secret env my-token MY_TOKEN)
 MY_TOKEN=$(./agency/tools/secret get my-token)
 ```
 
-## Access Control
+### Access Control
 
 ### Granting Access
 
@@ -183,7 +201,7 @@ Share secrets with specific agents or principals:
 ./agency/tools/secret grants my-secret
 ```
 
-## Audit Logging
+### Audit Logging
 
 All secret access is logged for security compliance.
 
@@ -214,24 +232,7 @@ All secret access is logged for security compliance.
 - `list` - List operations
 - `vault` operations (lock, unlock, status)
 
-## Migration from .env Files
-
-If you have existing secrets in `.env` files, add them one at a time:
-
-```bash
-# With the doppler provider
-./agency/tools/secret set ANTHROPIC_API_KEY <value>
-
-# With the vault provider (needs its server, see the note at the top)
-./agency/tools/secret create anthropic-api-key --type=api_key --service=Anthropic
-
-# Check they are all there
-./agency/tools/secret list
-```
-
-**IMPORTANT:** After migration, remove the `.env` file and ensure it's in `.gitignore`.
-
-## Service Configuration
+### Service Configuration
 
 The Secret Service runs as part of `agency-service` on port 3141.
 
@@ -255,7 +256,7 @@ AGENCY_USER=principal:jordan  # or agent:housekeeping
 - **SQLite** (built into Bun, no separate install needed)
 - **Port 3141** (default, configurable)
 
-## Security Model
+### Security Model
 
 ### Encryption
 
@@ -284,7 +285,7 @@ AGENCY_USER=principal:jordan  # or agent:housekeeping
 - Logs are append-only (cannot be modified after creation)
 - Stored in SQLite database at `source/services/agency-service/data/secrets.db`
 
-## Best Practices
+### Best Practices
 
 ### Do:
 - ✓ Use descriptive names (`github-pat-production`, not `token1`)
@@ -302,7 +303,7 @@ AGENCY_USER=principal:jordan  # or agent:housekeeping
 - ✗ Reuse master passphrase from other systems
 - ✗ Store secrets in Claude Code settings files
 
-## Troubleshooting
+### Troubleshooting
 
 ### Vault Locked
 
@@ -349,19 +350,7 @@ bun run dev
 - Store master passphrase in a password manager
 - Consider using enterprise secret management (HashiCorp Vault, AWS Secrets Manager) for critical environments
 
-## Migration Path
-
-For teams transitioning from `.env` files or other secret management:
-
-1. **Audit existing secrets:** Identify all secrets in `.env`, config files, scripts
-2. **Initialize vault:** `./agency/tools/secret vault init`
-3. **Migrate secrets:** add each one with `./agency/tools/secret set` (doppler) or `create` (vault)
-4. **Update tools:** Replace hardcoded secrets with `./agency/tools/secret get`
-5. **Remove old files:** Delete `.env` files, add to `.gitignore`
-6. **Verify:** Test all tools/scripts work with new secret retrieval
-7. **Document:** Update team docs with new secret management process
-
-## API Reference
+### API Reference
 
 The Secret Service provides a REST API (used by `./agency/tools/secret`):
 
@@ -384,7 +373,7 @@ GET    /api/secret/vault/status # Vault status
 
 For programmatic access, use the provided `./agency/tools/secret` CLI rather than calling the API directly.
 
-## Related Documentation
+### Related Documentation
 
 - `CLAUDE.md` - Essential commands for agents
 - `claude/REFERENCE-PERMISSIONS.md` - How to grant tool permissions

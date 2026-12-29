@@ -4,12 +4,11 @@
 # SPEC-PROVIDER: this pack is the PROVIDER for the spec
 #   { type: frontend, language: typescript, framework: nextjs }
 #
-# Mirrors apps/doctor-frontend/ — the reference pattern for Next.js apps in monofolk.
-# Read by: claude/tools/ui-add (via tools/ui-add.ts)
+# Read by: agency/tools/ui-add
 
 name: nextjs-app
 version: 1.0.0
-description: Minimal Next.js 16 app scaffold with @of/ui, Dockerfile, and preview wiring
+description: Minimal Next.js 16 app scaffold with a Dockerfile
 
 emits:
   files:
@@ -41,4 +40,4 @@ verify:
   - description: "Dockerfile generated"
     check: "test -f apps/{{name}}/Dockerfile"
   - description: "Topology entry added"
-    check: "grep -q '  {{name}}:' claude/config/topology.yaml"
+    check: "grep -q '  {{name}}:' agency/config/topology.yaml"

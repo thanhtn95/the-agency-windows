@@ -95,7 +95,7 @@ worktrees:
 
 # Secrets management
 secrets:
-  provider: "vault"  # Default. Alternatives: doppler, aws, 1password
+  provider: "keyring"  # Default: this computer's own keyring. Alternatives: doppler, vault (needs its own server)
 
 # Terminal integration
 terminal:

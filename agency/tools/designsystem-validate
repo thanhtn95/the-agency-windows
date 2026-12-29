@@ -1,0 +1,61 @@
+#!/bin/bash
+#
+# designsystem-validate - Check a design system for missing files and unfilled placeholders
+#
+# Usage:
+#   ./agency/tools/designsystem-validate agency/knowledge/design-systems/acme-001
+#
+# What Problem: designsystem-add and figma-extract end by telling you to run this
+# check, but it had never been written.
+#
+# How & Why: both tools write a fixed set of files with visible placeholders
+# (#??????, ??px, [Font Family]). Finding what is left of those is the check. The
+# guide and gap files are skipped, since they mention placeholders on purpose.
+#
+# Exit codes: 0 complete, 1 something is missing or unfilled, 2 wrong usage
+#
+
+set -euo pipefail
+
+TOOL_VERSION="1.0.0"
+
+case "${1:-}" in
+    -h|--help)
+        echo "Usage: ./agency/tools/designsystem-validate <design-system-dir>"
+        echo ""
+        echo "Checks that the required files exist and that no placeholders are left."
+        exit 0 ;;
+    -v|--version) echo "designsystem-validate $TOOL_VERSION"; exit 0 ;;
+esac
+
+DIR="${1:-}"
+if [[ $# -ne 1 || ! -d "$DIR" ]]; then
+    echo "Usage: ./agency/tools/designsystem-validate <design-system-dir>" >&2
+    [[ -z "$DIR" || -d "$DIR" ]] || echo "Not a folder: $DIR" >&2
+    exit 2
+fi
+
+problems=0
+
+for name in INDEX colors typography spacing; do
+    if [[ ! -s "$DIR/$name.md" ]]; then
+        echo "MISSING   $name.md"
+        problems=$((problems + 1))
+    fi
+done
+
+for file in "$DIR"/*.md; do
+    [[ -f "$file" ]] || continue
+    case "${file##*/}" in EXTRACTION-GUIDE.md|GAPS.md|GAP-RESOLUTION.md) continue ;; esac
+    count=$(grep -cE '#\?{6}|\?\?px|\{\{|\[(Define|List) [^]]*\]|\[(Font|Font Family|Application Name)\]' "$file" || true)
+    if [[ "$count" -gt 0 ]]; then
+        echo "UNFILLED  ${file##*/}: $count line(s) still have placeholders"
+        problems=$((problems + 1))
+    fi
+done
+
+if [[ "$problems" -gt 0 ]]; then
+    echo "$problems problem(s) found in $DIR"
+    exit 1
+fi
+echo "Complete: $DIR"

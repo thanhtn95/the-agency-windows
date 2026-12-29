@@ -1,5 +1,7 @@
 # Testing Guide
 
+> **Design only.** This describes a test service, `agency-service`, that is not part of this repo, so its commands do not exist. To run tests today, use `bats src/tests/tools/` or `./agency/tools/test-run`.
+
 The Agency uses a test-service for test execution, tracking, and analysis. This provides observability for tests similar to how log-service provides observability for logs.
 
 ## Overview

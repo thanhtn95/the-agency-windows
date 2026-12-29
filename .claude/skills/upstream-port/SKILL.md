@@ -22,23 +22,25 @@ Port tools, skills, hookify rules, and docs from a source repo to the-agency fra
 ### Step 1: Run the tool
 
 ```
-bash $CLAUDE_PROJECT_DIR/agency/tools/upstream-port $ARGUMENTS
+./agency/tools/upstream-port $ARGUMENTS
 ```
 
 Common patterns:
 ```
 # Port a tool
-bash $CLAUDE_PROJECT_DIR/agency/tools/upstream-port agency/tools/flag
+./agency/tools/upstream-port agency/tools/flag
 
 # Port a skill (auto-maps commands/X.md → .claude/skills/X/SKILL.md)
-bash $CLAUDE_PROJECT_DIR/agency/tools/upstream-port usr/{principal}/commands/flag.md
+./agency/tools/upstream-port usr/{principal}/commands/flag.md
 
 # Port with auto-merge
-bash $CLAUDE_PROJECT_DIR/agency/tools/upstream-port agency/tools/flag --auto-merge
+./agency/tools/upstream-port agency/tools/flag --auto-merge
 
 # Port to custom path
-bash $CLAUDE_PROJECT_DIR/agency/tools/upstream-port docs/design.md --target agency/docs/design/design.md
+./agency/tools/upstream-port docs/design.md --target agency/docs/design/design.md
 ```
+
+The tool needs a local clone of the-agency. It looks in `~/code/the-agency`; set `AGENCY_REPO` if yours is somewhere else.
 
 ### Step 2: Verify
 

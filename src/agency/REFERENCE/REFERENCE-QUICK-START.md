@@ -116,42 +116,17 @@ Agents communicate through explicit tools:
 ./agency/tools/flag "Check the login error message"
 ```
 
-## Secret Service
+## Secrets
 
-The Agency can manage credentials through a provider. The default, `vault`, needs a separate secret server that is not included, so the commands below only work once you run one. See the note at the top of `REFERENCE-SECRETS.md` for what works today.
-
-### First-Time Setup
+Secrets are kept in your operating system's own protected storage, so there is nothing to set up:
 
 ```bash
-# Initialize the vault (creates master passphrase)
-./agency/tools/secret vault init
-
-# You'll be prompted to create a master passphrase
-# This encrypts all secrets - don't lose it!
-```
-
-### Common Operations
-
-```bash
-# Store a secret (e.g., API key)
-./agency/tools/secret create anthropic-api-key --type=api_key --service=Anthropic
-
-# Retrieve a secret
+./agency/tools/secret set anthropic-api-key     # asks for the value
 ./agency/tools/secret get anthropic-api-key
-
-# List all secrets
 ./agency/tools/secret list
-
-# Unlock vault (if locked after timeout)
-./agency/tools/secret vault unlock
 ```
 
-### Security Model
-
-- **Encryption:** AES-256-GCM with Argon2id key derivation
-- **Session Tokens:** Auto-generated when launching agents
-- **Audit Logging:** All secret access is logged
-- **30-min Timeout:** Vault auto-locks for security
+See `REFERENCE-SECRETS.md` for sharing secrets with a team.
 
 ## Quality Gates
 
@@ -192,9 +167,6 @@ claude/
   principals/                # Human stakeholders
   docs/                      # Guides and reference
 tools/                       # CLI tools
-source/
-  services/
-    agency-service/          # Backend services
 ```
 
 ## Next Steps

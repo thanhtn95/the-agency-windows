@@ -31,12 +31,12 @@ Read `agency/config/agency.yaml` for the secrets provider:
 
 ```yaml
 secrets:
-  provider: "vault"  # or "aws", "1password", etc.
+  provider: "keyring"  # or another secret-{provider} tool
 ```
 
 The provider maps to a tool: `./agency/tools/secret-{provider}`
 
-If no provider is configured, default to `vault`.
+If no provider is configured, default to `keyring`.
 
 ### Step 2: Verify the provider tool exists
 
@@ -61,7 +61,7 @@ Different providers use different verbs:
 Run the provider tool with the mapped verb:
 
 ```bash
-./agency/tools/secret-vault create api-key
+./agency/tools/secret-keyring set api-key
 ./agency/tools/secret-{provider} get database-url
 ./agency/tools/secrets-scan
 ```
@@ -74,7 +74,7 @@ Show the user the result. Never echo secret values to the conversation — pipe 
 
 ## Error Handling
 
-- **No provider configured:** default to `vault`, warn the user they should set `secrets.provider` in `agency.yaml`
+- **No provider configured:** default to `keyring`, warn the user they should set `secrets.provider` in `agency.yaml`
 - **Provider tool missing:** list `./agency/tools/secret-*` files, suggest alternatives
 - **Verb not supported:** show the provider's `--help` output
 - **Secret not found:** clear error message, do not invent values

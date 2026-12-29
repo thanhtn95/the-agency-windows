@@ -2,24 +2,24 @@
 
 **Provider for:** `/ui-add <name> --workstream <ws> --type nextjs-app`
 
-**Purpose:** scaffolds a new Next.js 16 app under `apps/<name>/` mirroring the `apps/doctor-frontend/` reference pattern.
+**Purpose:** scaffolds a new Next.js 16 app under `apps/<name>/`.
 
 ## What it creates
 
 ```
 apps/<name>/
-  package.json              — next@16, react@19, @of/ui workspace dep
-  tsconfig.json             — extends tsconfig.web.json
+  package.json              — next@16, react@19
+  tsconfig.json             — self-contained
   next.config.ts            — basePath: /<name> by default
   Dockerfile                — monorepo-root build context, uses pnpm
   scripts/init-docker.sh    — pnpm install + next dev
   app/
     layout.tsx              — minimal html + body wrapper
     page.tsx                — "<name>" welcome page
-    globals.css             — minimal tokens-aware CSS
+    globals.css             — minimal CSS
 ```
 
-Also updates `claude/config/topology.yaml`:
+Also updates `agency/config/topology.yaml`:
 
 - Adds a `frontend` service entry with `build: apps/<name>`, `wires_from: [backend]`, and `NEXT_PUBLIC_API_URL: "{{backend.outputs.url}}"`.
 
@@ -29,8 +29,7 @@ The caller (`/ui-add`) allocates a free port from the `4100–4199` range by sca
 
 ## What it does NOT do (v1)
 
-- No shadcn/ui init (imports `@of/ui` components instead)
-- No Tailwind install (the `@of/ui` package provides tokens)
+- No Tailwind, shadcn/ui or shared UI package
 - No auth setup (bring `supabase-auth` or similar if needed)
 - No `@vercel/analytics` install (use the `vercel` starter pack)
 - No `.vercel/project.json` wiring (separate concern; V2 deploy handles cloud)
@@ -38,10 +37,9 @@ The caller (`/ui-add`) allocates a free port from the `4100–4199` range by sca
 
 ## After scaffolding
 
-1. Install dependencies from the monorepo root: `pnpm install`
+1. Install dependencies from the monorepo root: `pnpm install` (`pnpm-workspace.yaml` must include `apps/*`)
 2. Run locally: `pnpm --filter <name> dev`
-3. Or with full stack: `pnpm preview:v2 local --services <name>`
-4. Visit `http://localhost:<port>`
+3. Visit `http://localhost:<port>/<name>`
 
 ## Manifest contract
 

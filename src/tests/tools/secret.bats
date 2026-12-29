@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 #
-# Tests for ./tools/secret
+# Tests for ./agency/tools/secret-vault (the client for the separate vault server).
+# secret-keyring.bats covers the default provider.
 #
 # Tests CLI argument parsing, input validation, and error handling.
 # Uses mock responses where service interaction is needed.
@@ -33,20 +34,20 @@ teardown() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "secret: --version shows version" {
-    run_tool secret --version
+    run_tool secret-vault --version
     assert_success
     assert_output_contains "secret"
     assert_output_contains "1.0.0"
 }
 
 @test "secret: -v shows version" {
-    run_tool secret -v
+    run_tool secret-vault -v
     assert_success
     assert_output_contains "secret"
 }
 
 @test "secret: --help shows usage" {
-    run_tool secret --help
+    run_tool secret-vault --help
     assert_success
     assert_output_contains "Usage:"
     assert_output_contains "vault"
@@ -55,13 +56,13 @@ teardown() {
 }
 
 @test "secret: -h shows usage" {
-    run_tool secret -h
+    run_tool secret-vault -h
     assert_success
     assert_output_contains "Usage:"
 }
 
 @test "secret: no arguments shows help" {
-    run_tool secret
+    run_tool secret-vault
     # Should show help/usage when no command given
     assert_output_contains "Usage:"
 }
@@ -72,13 +73,13 @@ teardown() {
 
 @test "secret: vault status attempts API call" {
     # vault status should attempt to call API (will fail but validates args)
-    run_tool secret vault status
+    run_tool secret-vault vault status
     # Will fail since no service running - may show error or usage
     [[ "$status" -ne 0 ]] || [[ "$output" =~ "status" ]] || [[ "$output" =~ "vault" ]]
 }
 
 @test "secret: vault with unknown subcommand shows usage" {
-    run_tool secret vault invalidcmd
+    run_tool secret-vault vault invalidcmd
     # Shows usage for vault subcommands
     assert_output_contains "vault"
 }
@@ -88,14 +89,14 @@ teardown() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "secret: create requires name argument" {
-    run_tool secret create
+    run_tool secret-vault create
     assert_failure
     assert_output_contains "name"
 }
 
 @test "secret: create validates name format" {
     # Names with special characters should be handled
-    run_tool secret create "test-secret" --type=api_key
+    run_tool secret-vault create "test-secret" --type=api_key
     # Will fail due to no service, but should not fail on name validation
     [[ "$status" -ne 0 ]] # Expected to fail (no service)
     # Should not contain "invalid name" - the name format is valid
@@ -103,31 +104,31 @@ teardown() {
 }
 
 @test "secret: get requires name argument" {
-    run_tool secret get
+    run_tool secret-vault get
     assert_failure
     assert_output_contains "name"
 }
 
 @test "secret: show requires name argument" {
-    run_tool secret show
+    run_tool secret-vault show
     assert_failure
     assert_output_contains "name"
 }
 
 @test "secret: delete requires name argument" {
-    run_tool secret delete
+    run_tool secret-vault delete
     assert_failure
     assert_output_contains "name"
 }
 
 @test "secret: rotate requires name argument" {
-    run_tool secret rotate
+    run_tool secret-vault rotate
     assert_failure
     assert_output_contains "name"
 }
 
 @test "secret: update requires name argument" {
-    run_tool secret update
+    run_tool secret-vault update
     assert_failure
     assert_output_contains "name"
 }
@@ -137,13 +138,13 @@ teardown() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "secret: tag without --tool fails" {
-    run_tool secret tag mysecret
+    run_tool secret-vault tag mysecret
     assert_failure
     # Will fail due to missing --tool or service unavailable
 }
 
 @test "secret: untag without --tool fails" {
-    run_tool secret untag mysecret
+    run_tool secret-vault untag mysecret
     assert_failure
     # Will fail due to missing --tool or service unavailable
 }
@@ -153,25 +154,25 @@ teardown() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "secret: grant requires name" {
-    run_tool secret grant
+    run_tool secret-vault grant
     assert_failure
     assert_output_contains "name"
 }
 
 @test "secret: grant requires --to identity" {
-    run_tool secret grant mysecret
+    run_tool secret-vault grant mysecret
     assert_failure
     assert_output_contains "to"
 }
 
 @test "secret: revoke requires name" {
-    run_tool secret revoke
+    run_tool secret-vault revoke
     assert_failure
     assert_output_contains "name"
 }
 
 @test "secret: revoke without --from fails" {
-    run_tool secret revoke mysecret
+    run_tool secret-vault revoke mysecret
     assert_failure
     # Will fail due to missing --from or service unavailable
 }
@@ -181,7 +182,7 @@ teardown() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "secret: audit requires name" {
-    run_tool secret audit
+    run_tool secret-vault audit
     assert_failure
     assert_output_contains "name"
 }
@@ -192,19 +193,19 @@ teardown() {
 
 @test "secret: handles special characters in secret name" {
     # Test that special chars are handled - name is passed to API
-    run_tool secret get 'test-with-dash'
+    run_tool secret-vault get 'test-with-dash'
     # Should fail (no service) but not crash on the special char
     [[ "$status" -ne 0 ]]
 }
 
 @test "secret: handles quotes in secret name" {
-    run_tool secret get 'test"quote'
+    run_tool secret-vault get 'test"quote'
     # Should fail gracefully, not crash
     [[ ! "$output" =~ "syntax error" ]]
 }
 
 @test "secret: handles newlines in description" {
-    run_tool secret create testname --type=api_key --description=$'line1\nline2'
+    run_tool secret-vault create testname --type=api_key --description=$'line1\nline2'
     # Should handle multiline input without breaking
     [[ ! "$output" =~ "syntax error" ]]
 }
@@ -214,31 +215,31 @@ teardown() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "secret: --json flag is accepted" {
-    run_tool secret list --json
+    run_tool secret-vault list --json
     # Will fail (no service) but should recognize the flag
     [[ ! "$output" =~ "unknown option" ]]
 }
 
 @test "secret: --verbose flag enables verbose output" {
-    run_tool secret --verbose list
+    run_tool secret-vault --verbose list
     # Will fail but should show verbose markers
     [[ "$output" =~ "[" ]] || [[ "$status" -ne 0 ]]
 }
 
 @test "secret: accepts --type option for create" {
-    run_tool secret create testname --type=api_key
+    run_tool secret-vault create testname --type=api_key
     # Validates type is accepted
     [[ ! "$output" =~ "invalid type" ]]
 }
 
 @test "secret: accepts --service option for create" {
-    run_tool secret create testname --type=api_key --service=GitHub
+    run_tool secret-vault create testname --type=api_key --service=GitHub
     # Validates service is accepted
     [[ ! "$output" =~ "invalid option" ]]
 }
 
 @test "secret: accepts --permission option for grant" {
-    run_tool secret grant testname --to=agent:test --permission=read
+    run_tool secret-vault grant testname --to=agent:test --permission=read
     # Validates permission is accepted
     [[ ! "$output" =~ "invalid permission" ]]
 }
@@ -248,14 +249,14 @@ teardown() {
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "secret: unknown command shows error" {
-    run_tool secret unknowncommand
+    run_tool secret-vault unknowncommand
     assert_failure
     assert_output_contains "Unknown"
 }
 
 @test "secret: service unavailable returns error" {
     export SECRET_SERVICE_URL="http://localhost:1/api/secret"
-    run_tool secret list
+    run_tool secret-vault list
     # Should fail when service unavailable
     [[ "$status" -ne 0 ]] || [[ "$output" =~ "error" ]] || [[ "$output" =~ "Error" ]]
 }

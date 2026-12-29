@@ -10,7 +10,7 @@ This document defines what testing happens at each commit boundary in TheAgency,
 |------|------|-------|--------|------|--------------|
 | **T1** | Pre-commit (every `git commit`) | Stage-hash + compile + format + tests relevant to staged files | 60s | `agency/tools/commit-precheck` (via `.git/hooks/pre-commit`) | Block on failure, warn on timeout |
 | **T2** | Iteration boundary (`/iteration-complete`) | T1 + full relevant unit tests (changed-file scoping) | <2 min | `/iteration-complete` skill | Block on failure |
-| **T3** | Phase boundary (`/phase-complete`) | **Full** suite, all BATS files + MAR on phase artifacts | <5 min | `agency/tools/test-full-suite` (Docker preferred, in-process fallback) | Block on failure |
+| **T3** | Phase boundary (`/phase-complete`) | **Full** suite, all BATS files + MAR on phase artifacts | <5 min | `src/tools-developer/test-full-suite` (Docker preferred, in-process fallback) | Block on failure |
 | **T4** | Pre-PR (`/pr-prep`) | Full diff QG vs origin/main | <5 min | `/pr-prep` skill | Block on failure |
 
 Source: Valueflow A&D §6 "Quality Gate Architecture".
@@ -67,7 +67,7 @@ T2 exists primarily to enforce the boundary commit ritual — it doesn't add tes
 ### How it works
 1. Agent runs `/phase-complete` skill
 2. Skill runs the multi-agent quality gate (parallel review agents)
-3. Skill calls `agency/tools/test-full-suite` for the full test execution
+3. Skill calls `src/tools-developer/test-full-suite` for the full test execution
 4. `test-full-suite` decides between Docker and in-process:
    - **Docker available** (`docker info` succeeds): runs `tests/docker-test.sh` which mounts the repo read-only and runs all BATS files in container isolation. Zero host contamination possible.
    - **Docker not available**: runs in-process via `bats <all files>` with universal isolation from `tests/tools/test_helper.bash`. Emits a warning that protection is good-but-not-perfect.
@@ -96,7 +96,7 @@ T4 is captain-driven in the standard flow — agents land work via T3 (`/phase-c
 |------|----------|---------|
 | `commit-precheck` | `agency/tools/commit-precheck` | T1 orchestrator (classify → scope → run) |
 | `test-scoper` | `agency/tools/test-scoper` | File → test mapping (4 strategies) |
-| `test-full-suite` | `agency/tools/test-full-suite` | T3 orchestrator (Docker or fallback) |
+| `test-full-suite` | `src/tools-developer/test-full-suite` | T3 orchestrator (Docker or fallback) |
 | `test-run` | `agency/tools/test-run` | Reads `agency.yaml` `testing.suites`, runs all configured suites. Used outside the boundary flow. |
 | `tests/docker-test.sh` | `tests/docker-test.sh` | Container runner for T3. `--iscp-only` for backward compat, `--file <path>` for single file, default = all files. |
 | `tests/tools/test_helper.bash` | `tests/tools/test_helper.bash` | Universal test isolation: fake HOME, GIT_DIR/_*/_AUTHOR_* unset, teardown guards for `.git/config` pollution and working-tree debris. |

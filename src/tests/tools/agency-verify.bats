@@ -44,7 +44,7 @@ run_agency() {
 @test "agency verify: reports secrets provider" {
     run_agency verify --verbose
     assert_success
-    assert_output_contains "secrets: secret-vault"
+    assert_output_contains "secrets: secret-keyring"
 }
 
 @test "agency verify: reports terminal provider" {

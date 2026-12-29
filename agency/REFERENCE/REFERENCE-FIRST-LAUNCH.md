@@ -35,7 +35,7 @@ On first launch after installation:
 ✓ Project structure created - agents, workstreams, and tools are configured
 ✓ Review CLAUDE.md for the complete framework guide
 • Next step: Configure permissions in .claude/settings.local.json (copy from .example file)
-• Next step: Initialize secrets if needed: ./agency/tools/secret vault init
+• Next step: Store a secret if needed: ./agency/tools/secret set <name>
 • Next step: Launch captain agent: claude --agent captain
 • Quick start: Ask the captain 'Help me set up my project' or try '/welcome' for the interactive tour
 ⏸ PARKED: This welcome context will be replaced with your actual work context as you use the system

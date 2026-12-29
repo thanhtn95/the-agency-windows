@@ -347,7 +347,7 @@ worktrees:
   base_dir: ".worktrees"
 
 secrets:
-  provider: "vault"
+  provider: "keyring"
 
 terminal:
   provider: "ghostty"
@@ -409,7 +409,10 @@ YAML_EOF
 
     # Templates
     mkdir -p "$TARGET_DIR/agency/templates"
-    [[ -d "$AGENCY_SOURCE/agency/templates/principal-v2" ]] && cp -r "$AGENCY_SOURCE/agency/templates/principal-v2" "$TARGET_DIR/agency/templates/"
+    local template_dir
+    for template_dir in principal-v2 design-system starter-packs; do
+        [[ -d "$AGENCY_SOURCE/agency/templates/$template_dir" ]] && cp -r "$AGENCY_SOURCE/agency/templates/$template_dir" "$TARGET_DIR/agency/templates/"
+    done
     [[ -f "$AGENCY_SOURCE/agency/templates/CLAUDE-USER.md" ]] && cp "$AGENCY_SOURCE/agency/templates/CLAUDE-USER.md" "$TARGET_DIR/agency/templates/"
     [[ -f "$AGENCY_SOURCE/agency/templates/CLAUDE-PROJECT.md" ]] && cp "$AGENCY_SOURCE/agency/templates/CLAUDE-PROJECT.md" "$TARGET_DIR/agency/templates/"
     [[ -f "$AGENCY_SOURCE/agency/templates/HANDOFF-BOOTSTRAP.md" ]] && cp "$AGENCY_SOURCE/agency/templates/HANDOFF-BOOTSTRAP.md" "$TARGET_DIR/agency/templates/"

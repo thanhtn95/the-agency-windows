@@ -113,6 +113,8 @@ Workbench runs as a separate Next.js app that can be deployed alongside your pro
 
 Each starter pack (next, react-native, swift, python) can optionally include workbench components:
 
+This is a proposal. These two commands were never built; use `./agency/tools/project-create` to start a project.
+
 ```bash
 # Install base Agency
 ./agency/tools/create-project my-app --pack next
