@@ -57,6 +57,28 @@ teardown() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Large files
+# ─────────────────────────────────────────────────────────────────────────────
+
+@test "large files: warns with the size, and does not block" {
+    cd "$TEST_REPO"
+    head -c 1500000 /dev/zero > "big file.md"
+    git add "big file.md"
+    run ./agency/tools/commit-precheck
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"big file.md  1.43 MB"* ]]
+}
+
+@test "large files: blocks above the limit" {
+    cd "$TEST_REPO"
+    head -c 11000000 /dev/zero > huge.md
+    git add huge.md
+    run ./agency/tools/commit-precheck
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"BLOCKED"*"huge.md"* ]]
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Classification: docs-only fast path
 # ─────────────────────────────────────────────────────────────────────────────
 

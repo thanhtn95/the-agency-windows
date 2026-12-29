@@ -88,38 +88,26 @@ if [[ ${#STAGED[@]} -eq 0 ]]; then
 fi
 
 # --- Build hash input ---
-# macOS bash 3.2 has no associative arrays (declare -A), so we can't build
-# a lookup map. Instead, `git ls-files -s -- <path>` retrieves the index
-# entry for one file per call. Fine for typical commit sizes (tens-to-low-
-# hundreds of staged files); still avoids node.
-HASH_INPUT=""
+# One "{mode} {objectHash} {path}" line per staged path. A path missing from the
+# index is staged for deletion and gets zeros. awk joins the two lists in one pass:
+# a git call per file took minutes for a few thousand files on Windows.
+HASH_INPUT=$(awk '
+    src == "index" {
+        path = substr($0, index($0, "\t") + 1)
+        if (!(path in entry)) { split($0, meta, " "); entry[path] = meta[1] " " meta[2] }
+        next
+    }
+    { print (($0 in entry) ? entry[$0] : "000000 0000000000000000000000000000000000000000") " " $0 }
+' src=index <(git ls-files -s) src=staged <(printf '%s\n' "${STAGED[@]}"))
+
 FILES_JSON=""
-for file in "${STAGED[@]}"; do
-    # Lookup mode + objectHash for this path in the index.
-    # Output: "mode objectHash stage\tpath" (empty if path not in index,
-    # meaning it's staged for deletion).
-    ls_entry=$(git ls-files -s -- "$file" 2>/dev/null || true)
-    if [[ -n "$ls_entry" ]]; then
-        # Extract meta (everything before the tab) and split.
-        meta="${ls_entry%%$'\t'*}"
-        read -r mode object_hash _ <<<"$meta"
-        entry="${mode} ${object_hash} ${file}"
-    else
-        entry="000000 0000000000000000000000000000000000000000 ${file}"
-    fi
-    if [[ -z "$HASH_INPUT" ]]; then
-        HASH_INPUT="$entry"
-    else
-        HASH_INPUT="${HASH_INPUT}"$'\n'"${entry}"
-    fi
-    file_esc="${file//\\/\\\\}"
-    file_esc="${file_esc//\"/\\\"}"
-    if [[ -z "$FILES_JSON" ]]; then
-        FILES_JSON="\"$file_esc\""
-    else
-        FILES_JSON="$FILES_JSON, \"$file_esc\""
-    fi
-done
+if [[ "$JSON" == "true" ]]; then
+    for file in "${STAGED[@]}"; do
+        file_esc="${file//\\/\\\\}"
+        file_esc="${file_esc//\"/\\\"}"
+        FILES_JSON="${FILES_JSON:+$FILES_JSON, }\"$file_esc\""
+    done
+fi
 
 HASH=$(printf '%s' "$HASH_INPUT" | _sha256 | awk '{print $1}' | cut -c1-7)
 

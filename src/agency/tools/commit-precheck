@@ -199,6 +199,9 @@ main() {
     # Bypass: ALLOW_LARGE_COMMIT=1 (set by git-safe-commit --allow-large).
     # Exceptions: agency/config/large-file-exceptions.txt (one glob per line).
     # ────────────────────────────────────────────────────────────────────────
+    # Bytes as "1.43" — plain bash, because Git Bash has no bc.
+    size_mb() { printf '%d.%02d' "$(( $1 / 1048576 ))" "$(( $1 % 1048576 * 100 / 1048576 ))"; }
+
     check_large_files() {
         local warn_bytes="${LARGE_FILE_WARN_BYTES:-1048576}"     # 1 MB
         local block_bytes="${LARGE_FILE_BLOCK_BYTES:-10485760}"  # 10 MB
@@ -220,14 +223,21 @@ main() {
         # against both the full path and the basename to cover common cases.
         shopt -s globstar 2>/dev/null || true
 
-        local staged
-        staged=$(git diff --cached --name-only --diff-filter=AM)
-        [[ -z "$staged" ]] && return 0
+        # Size every staged file with as few `wc` calls as possible, then look only
+        # at the big ones: a process per file took minutes for a few thousand files
+        # on Windows. The ./ prefix tells real files from wc's own "total" lines.
+        local big
+        big=$(git diff --cached --name-only -z --diff-filter=AM \
+            | while IFS= read -r -d '' f; do [[ -f "$f" ]] && printf './%s\0' "$f"; done \
+            | xargs -0 wc -c 2>/dev/null \
+            | awk -v min="$warn_bytes" '$1 > min && $2 != "total" { sub(/^ */, ""); print }') || true
+        [[ -z "$big" ]] && return 0
 
         local blocked=()
         local warned=()
-        while IFS= read -r f; do
-            [[ -z "$f" || ! -f "$f" ]] && continue
+        local size f
+        while read -r size f; do
+            f="${f#./}"
             # Check exceptions — match against full path OR basename.
             local is_exempt=false
             local base="${f##*/}"
@@ -237,25 +247,19 @@ main() {
             done
             [[ "$is_exempt" == "true" ]] && continue
 
-            local size
-            if size=$(wc -c < "$f" 2>/dev/null); then
-                size=$(echo "$size" | tr -d ' ')
-            else
-                continue
-            fi
             if [[ "$size" -gt "$block_bytes" ]]; then
                 blocked+=("$f|$size")
             elif [[ "$size" -gt "$warn_bytes" ]]; then
                 warned+=("$f|$size")
             fi
-        done <<< "$staged"
+        done <<< "$big"
 
         # Warn (informational, doesn't block)
         if [[ ${#warned[@]} -gt 0 ]]; then
             echo "⚠ Large file warning (>$(( warn_bytes / 1048576 )) MB):" >&2
             for entry in "${warned[@]}"; do
                 local path="${entry%|*}" sz="${entry#*|}"
-                printf "  %s  %.2f MB\n" "$path" "$(echo "scale=2; $sz / 1048576" | bc 2>/dev/null || echo "?")" >&2
+                printf "  %s  %s MB\n" "$path" "$(size_mb "$sz")" >&2
             done
         fi
 
@@ -265,14 +269,14 @@ main() {
                 echo "⚠ ALLOW_LARGE_COMMIT=1 — proceeding with large files:" >&2
                 for entry in "${blocked[@]}"; do
                     local path="${entry%|*}" sz="${entry#*|}"
-                    printf "  %s  %.2f MB\n" "$path" "$(echo "scale=2; $sz / 1048576" | bc 2>/dev/null || echo "?")" >&2
+                    printf "  %s  %s MB\n" "$path" "$(size_mb "$sz")" >&2
                 done
                 return 0
             fi
             echo "✗ BLOCKED: staged file(s) exceed size threshold ($(( block_bytes / 1048576 )) MB):" >&2
             for entry in "${blocked[@]}"; do
                 local path="${entry%|*}" sz="${entry#*|}"
-                printf "  %s  %.2f MB\n" "$path" "$(echo "scale=2; $sz / 1048576" | bc 2>/dev/null || echo "?")" >&2
+                printf "  %s  %s MB\n" "$path" "$(size_mb "$sz")" >&2
             done
             cat >&2 <<'EOF'
 

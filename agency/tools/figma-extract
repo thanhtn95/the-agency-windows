@@ -50,10 +50,7 @@ verbose_echo() { [[ "$VERBOSE" == "true" ]] && echo "$@" || true; }
 rgba_to_hex() {
     local r=$1 g=$2 b=$3
     # Convert 0-1 range to 0-255 and format as hex
-    printf "#%02X%02X%02X" \
-        $(echo "$r * 255" | bc | cut -d. -f1) \
-        $(echo "$g * 255" | bc | cut -d. -f1) \
-        $(echo "$b * 255" | bc | cut -d. -f1)
+    awk -v r="$r" -v g="$g" -v b="$b" 'BEGIN { printf "#%02X%02X%02X", int(r * 255), int(g * 255), int(b * 255) }'
 }
 
 # Helper function: Extract unique colors from document JSON
@@ -64,15 +61,8 @@ extract_embedded_colors() {
     # Extract all SOLID color fills, convert to hex, deduplicate
     grep -o '"type":"SOLID","color":{"r":[0-9.]*,"g":[0-9.]*,"b":[0-9.]*' "$json_file" 2>/dev/null | \
         sed 's/.*"r":\([0-9.]*\),"g":\([0-9.]*\),"b":\([0-9.]*\)/\1 \2 \3/' | \
-        sort -u | \
-        while read r g b; do
-            # Convert to hex
-            hex=$(printf "#%02X%02X%02X" \
-                $(echo "$r * 255" | bc | cut -d. -f1) \
-                $(echo "$g * 255" | bc | cut -d. -f1) \
-                $(echo "$b * 255" | bc | cut -d. -f1))
-            echo "$hex"
-        done | sort -u > "$output_file" || true
+        awk '{ printf "#%02X%02X%02X\n", int($1 * 255), int($2 * 255), int($3 * 255) }' | \
+        sort -u > "$output_file" || true
     # A document with zero SOLID fills makes the leading grep exit non-zero;
     # under `set -euo pipefail` that pipefail status would abort the whole tool.
     # `|| true` tolerates it — the redirect still leaves a (possibly empty)

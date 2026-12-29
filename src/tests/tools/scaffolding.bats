@@ -255,15 +255,18 @@ teardown() {
     assert_output_contains "already exists"
 }
 
-@test "project-create: --no-launch flag is recognized" {
-    run_tool project-create /tmp/nonexistent-test-project --no-launch 2>/dev/null || true
-    # Will fail (starter context) but flag should be recognized
-    [[ ! "$output" =~ "unknown option" ]] && [[ ! "$output" =~ "invalid flag" ]]
+@test "project-create: rejects unknown options" {
+    run_tool project-create "${BATS_TEST_TMPDIR}/new-project" --bogus
+    assert_failure
+    assert_output_contains "Unknown option"
+    [[ ! -e "${BATS_TEST_TMPDIR}/new-project" ]]
 }
 
-@test "project-create: --verbose flag is recognized" {
-    run_tool project-create /tmp/nonexistent-test-project --verbose 2>/dev/null || true
-    [[ ! "$output" =~ "unknown option" ]] && [[ ! "$output" =~ "invalid flag" ]]
+@test "project-create: --verbose and --no-launch are recognized" {
+    # An existing path stops it before anything is created.
+    run_tool project-create "${BATS_TEST_TMPDIR}" --verbose --no-launch
+    assert_failure
+    assert_output_contains "already exists"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

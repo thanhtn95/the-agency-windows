@@ -16,27 +16,16 @@
 # failure path exits silently (exit 0) — a broken notification must never
 # block an agent's work.
 #
-# Performance: Target <200ms (PVR NFR-3). The hot path is: read cache file
-# (~1ms) + one sqlite3 fork with 4 COUNT subqueries (~10-30ms) + jq (~5ms).
-# Cold path adds agent-identity resolution (~50ms) and DB init (~20ms).
+# Performance: Target <200ms (PVR NFR-3). A full check starts dozens of processes
+# — tens of milliseconds on macOS/Linux, seconds on Windows. So the last answer is
+# remembered, and reused until something it depends on is written (see
+# _cache_is_current). That path uses bash builtins only.
 #
 # Written: 2026-04-05 during ISCP Iteration 2.1
 
 set -euo pipefail
 
 TOOL_VERSION="1.1.0"
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# CLAUDE_PROJECT_DIR is authoritative — see escalation #90
-if [[ -n "${CLAUDE_PROJECT_DIR:-}" ]]; then
-    PROJECT_ROOT="$CLAUDE_PROJECT_DIR"
-else
-    PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-fi
-
-# Source helpers
-source "$SCRIPT_DIR/lib/_path-resolve"
-source "$SCRIPT_DIR/lib/_iscp-db"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Main — every failure path exits 0 silently (never block the agent)
@@ -85,6 +74,78 @@ HELP
         exit 0 ;;
 esac
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Remembered answer
+# ─────────────────────────────────────────────────────────────────────────────
+
+_root="${CLAUDE_PROJECT_DIR:-$PWD}"
+_root="${_root//\\//}"
+_cache_file=""
+db_path="" my_agent="" counts=""
+
+# _cache_locate — set _cache_file/_cache_key, plus the git files identity depends
+# on. Fails (so: always do a full check) for any layout it does not understand.
+_cache_locate() {
+    [[ -d "${HOME:-}/.agency" && -z "${AGENCY_PROJECT_ROOT:-}" ]] || return 1
+    [[ "$0" -ef "$_root/agency/tools/iscp-check" ]] || return 1
+
+    _git_dir="$_root/.git"
+    if [[ -f "$_git_dir" ]]; then   # linked worktree: "gitdir: <path>"
+        IFS= read -r _git_dir < "$_git_dir" || true
+        _git_dir="${_git_dir#gitdir: }"
+        _git_dir="${_git_dir%$'\r'}"
+    fi
+    _git_common="${_git_dir%/worktrees/*}"
+    [[ -f "$_git_dir/HEAD" && -f "$_git_common/config" ]] || return 1
+
+    # Everything else that picks the agent or the database.
+    local marker=no
+    [[ -e "$_root/.agency-agent" ]] && marker=yes
+    _cache_key="$_root|$marker|${CLAUDE_AGENT_NAME:-}|${AGENCY_PRINCIPAL:-}|${USER:-${USERNAME:-}}|${ISCP_DB_PATH:-}"
+
+    local slug="${_root//[^A-Za-z0-9]/_}"
+    [[ ${#slug} -gt 100 ]] && slug="${slug: -100}"
+    _cache_file="$HOME/.agency/.iscp-check-$slug"
+}
+
+# _cache_is_current — load the last answer, if nothing it depends on has been
+# written since that check STARTED. "Newer" is strict, so on a filesystem with
+# coarse timestamps a tie means a full check, never a missed message.
+_cache_is_current() {
+    local key="" input
+    [[ -f "$_cache_file" ]] || return 1
+    { IFS= read -r key && IFS= read -r db_path && IFS= read -r my_agent && IFS= read -r counts; } < "$_cache_file" || return 1
+    [[ "$key" == "$_cache_key" && -n "$my_agent" ]] || return 1
+    [[ "$counts" =~ ^[0-9]+\|[0-9]+\|[0-9]+\|[0-9]+$ ]] || return 1
+    [[ -f "$db_path" && -f "$_root/agency/config/agency.yaml" ]] || return 1
+
+    for input in "$db_path" "$db_path-wal" "$_git_dir/HEAD" "$_git_common/config" \
+                 "$_root/agency/config/agency.yaml" "$_root/.agency-agent" "$0"; do
+        [[ ! -e "$input" || "$_cache_file" -nt "$input" ]] || return 1
+    done
+}
+
+if ! { _cache_locate && _cache_is_current; }; then
+
+if [[ -n "$_cache_file" ]]; then
+    # Its timestamp marks the start of this check.
+    _started="$_cache_file.$$"
+    trap 'rm -f "$_started" "$_started.new"' EXIT
+    (umask 077; : > "$_started") 2>/dev/null || _cache_file=""
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# CLAUDE_PROJECT_DIR is authoritative — see escalation #90
+if [[ -n "${CLAUDE_PROJECT_DIR:-}" ]]; then
+    PROJECT_ROOT="$CLAUDE_PROJECT_DIR"
+else
+    PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+fi
+
+# Source helpers
+source "$SCRIPT_DIR/lib/_path-resolve"
+source "$SCRIPT_DIR/lib/_iscp-db"
+
 # Graceful: no DB = silent (fresh install, no ISCP activity yet)
 db_path=$(iscp_db_path 2>/dev/null) || exit 0
 if [[ ! -f "$db_path" ]]; then
@@ -107,9 +168,17 @@ fi
 # Single-pass count of all unread items
 counts=$(iscp_db_count_unread "$my_agent" 2>/dev/null) || exit 0
 
+if [[ -n "$_cache_file" ]]; then
+    { (umask 077; printf '%s\n' "$_cache_key" "$db_path" "$my_agent" "$counts" > "$_started.new") \
+        && touch -r "$_started" "$_started.new" \
+        && mv -f "$_started.new" "$_cache_file"; } 2>/dev/null || true
+fi
+
+fi  # end of full check
+
 IFS='|' read -r flags dispatches dropbox notifications <<< "$counts"
 
-# --- Statusline mode: compact one-liner for the footer, no state writes ---
+# --- Statusline mode: compact one-liner for the footer, no delta-state writes ---
 # Runs on every UI tick. Must be FAST. Output goes ONLY to the footer —
 # never to the transcript. No delta logic — always shows current state.
 #
@@ -140,7 +209,7 @@ if [[ "$total" -eq 0 ]]; then
     # Reset state so the next arrival triggers a notification even if
     # it's just a single item (otherwise a drop-to-zero would leave
     # last_total > 0 and the next item of equal count would be silent).
-    state_dir=$(dirname "$db_path")
+    state_dir="${db_path%/*}"
     agent_slug="${my_agent//\//_}"
     state_file="$state_dir/.iscp-notify-state-$agent_slug"
     echo 0 > "$state_file" 2>/dev/null || true
@@ -150,13 +219,13 @@ fi
 # Delta suppression: only emit when the total has INCREASED since last
 # notification. --force bypasses (used by SessionStart hook). State file
 # lives next to the DB, outside git, per-agent.
-state_dir=$(dirname "$db_path")
+state_dir="${db_path%/*}"
 agent_slug="${my_agent//\//_}"
 state_file="$state_dir/.iscp-notify-state-$agent_slug"
 
 last_total=0
 if [[ -f "$state_file" ]]; then
-    last_total=$(cat "$state_file" 2>/dev/null || echo 0)
+    IFS= read -r last_total < "$state_file" 2>/dev/null || true
     # Guard against corrupted state (non-numeric)
     [[ "$last_total" =~ ^[0-9]+$ ]] || last_total=0
 fi

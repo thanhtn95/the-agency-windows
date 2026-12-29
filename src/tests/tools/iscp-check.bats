@@ -217,6 +217,41 @@ _create_dispatch() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Remembered answer
+# ─────────────────────────────────────────────────────────────────────────────
+
+@test "iscp-check: remembers its answer, and still notices a new item" {
+    "$FLAG" "one" > /dev/null
+    "$ISCP_CHECK" > /dev/null
+    ls "$HOME/.agency/".iscp-check-* > /dev/null
+
+    run "$ISCP_CHECK" --statusline
+    assert_output_contains "1f"
+
+    "$FLAG" "two" > /dev/null
+    run "$ISCP_CHECK"
+    assert_output_contains "2 flag"
+}
+
+@test "iscp-check: a remembered answer is not reused for another agent" {
+    "$FLAG" "for captain" > /dev/null
+    "$ISCP_CHECK" > /dev/null
+
+    CLAUDE_AGENT_NAME=devex run "$ISCP_CHECK" --statusline
+    assert_success
+    [[ -z "$output" ]]
+}
+
+@test "iscp-check: a damaged remembered answer is ignored" {
+    "$FLAG" "one" > /dev/null
+    "$ISCP_CHECK" > /dev/null
+    for f in "$HOME/.agency/".iscp-check-*; do echo garbage > "$f"; done
+
+    run "$ISCP_CHECK" --statusline
+    assert_output_contains "1f"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Graceful degradation
 # ─────────────────────────────────────────────────────────────────────────────
 
