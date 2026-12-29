@@ -123,7 +123,8 @@ principal: jordan
 agent: devex
 workstream: devex
 project: git-safe
-diff_base: origin/main
+diff_base: origin/main            # qgr only
+artifact: agency/workstreams/devex/git-safe-pvr-20260414.md   # rgr only
 hash_a: <sha256-full>
 hash_b: <sha256-full>
 hash_c: <sha256-full>
@@ -151,6 +152,7 @@ date: 2026-04-14T18:35
 - `receipt_version: 1` from day one. Tools check version. Forward compatibility: unknown fields are ignored.
 - `hash_d_transcript` is omitted when `hash_d_source` is `auto-approved`.
 - `diff_base` records the exact baseline used in the `diff-hash` invocation. Anything but `origin/*` is stored as the commit SHA it named at signing time, so a branch that moves later does not invalidate the receipt.
+- `artifact` is the reviewed document of an `rgr` receipt, relative to the repo root. `receipt-sign` refuses an `rgr` receipt whose Hash E is not that document's hash.
 - All `hash_*` fields store full SHA-256. The 7-char display appears only in the Chain of Trust section and the filename.
 
 ---
@@ -182,7 +184,8 @@ Required flags:
 | `--agent` | Agent identifier |
 | `--workstream` | Workstream name |
 | `--project` | Project name |
-| `--diff-base` | Baseline ref used for `diff-hash` |
+| `--diff-base` | Baseline ref used for `diff-hash` (`qgr`) |
+| `--artifact` | The reviewed document, relative to the repo root (`rgr`) |
 | `--hash-a` through `--hash-e` | Full SHA-256 for each chain position |
 | `--hash-d-source` | `transcript` or `auto-approved — no principal 1B1` |
 | `--hash-d-transcript` | Path to transcript file (omit if auto-approved) |
@@ -205,16 +208,15 @@ Find and verify receipts for the current PR content.
 |------------|-------------|
 | `./agency/tools/receipt-verify --workstream <ws> --project <proj>` | Verify by workstream and project |
 | `./agency/tools/receipt-verify --file <path>` | Verify a specific receipt file |
+| `./agency/tools/receipt-verify --latest` | Verify the newest code receipt of the current checkout |
+| `... --working` | Compare with the working tree instead of the last commit |
 
 Matching algorithm:
 1. Filter `agency/workstreams/{W}/qgr/` by filename pattern `*-{workstream}-{project}-*`
 2. For each matching receipt, check Hash E against the current diff hash (QGR) or artifact hash (RGR)
 3. Match → valid. No match → blocked.
 
-Used in `pr-create`:
-```bash
-./agency/tools/receipt-verify || { echo "BLOCKED"; exit 1; }
-```
+`pr-create` verifies the newest `qgr` receipt, then the changed documents (see Mixed PR Support). `git-safe-commit` only reports whether a receipt covers the commit; it never blocks for it.
 
 ---
 
@@ -235,12 +237,12 @@ A phase with 3 iterations produces 4 receipts: one QGR per iteration (each with 
 
 ## Mixed PR Support
 
-A PR may contain both code changes and updated methodology artifacts. `receipt-verify` handles this by running separate checks per artifact type:
+A PR may contain both code changes and updated methodology artifacts. `pr-create` runs separate checks per artifact type:
 
 1. **QGR check:** find receipt where Hash E matches the current code diff
-2. **RGR check per artifact:** find receipt where Hash E matches each changed methodology document
+2. **RGR check per artifact:** each changed document that has `rgr` receipts must match one of them
 
-All checks must pass. Any missing or mismatched receipt blocks the PR.
+All checks must pass. A missing or mismatched QGR blocks the PR, and so does a document that changed after its review. A document that never had a review receipt does not block.
 
 ---
 

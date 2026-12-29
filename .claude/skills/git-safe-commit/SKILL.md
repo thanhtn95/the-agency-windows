@@ -21,11 +21,11 @@ The only way to run `git commit`. Never run raw `git commit` — always use this
 
 Before committing, verify that a Quality Gate has been run for the staged changes.
 
-1. Run `./agency/tools/stage-hash` to compute the stage hash of currently staged files.
-2. Glob for `usr/*/*/qgr-*-{stage-hash}-*.md` where `{stage-hash}` is the hash from step 1.
-3. **If a matching QGR file is found:** Report "QGR receipt found: `{path}`" and proceed to Step 2.
-4. **If no matching QGR file is found AND `--force` was NOT passed:** Stop and ask:
-   > No QGR receipt found for the staged changes (stage hash: `{hash}`).
+1. If every changed file is a document or coordination artifact (handoffs, dispatches, config), no receipt is needed: proceed to Step 2.
+2. Run `./agency/tools/receipt-verify --latest --working`. It compares the newest receipt in `agency/workstreams/*/qgr/` with the working tree.
+3. **If it passes:** Report "QGR receipt found: `{file name it printed}`" and proceed to Step 2.
+4. **If it prints BLOCKED AND `--force` was NOT passed:** Stop and ask:
+   > No QGR receipt covers these changes.
    >
    > Options:
    > - Run `/quality-gate` first to produce a QGR
@@ -34,9 +34,9 @@ Before committing, verify that a Quality Gate has been run for the staged change
 
 ## Step 2: Analyze changes
 
-1. Run `git status` to see all untracked and modified files.
-2. Run `git diff --cached` to see staged changes.
-3. Run `git log --oneline -5` to see recent commit style.
+1. Run `./agency/tools/git-safe status` to see all untracked and modified files.
+2. Run `./agency/tools/git-safe diff --cached` to see staged changes.
+3. Run `./agency/tools/git-safe log --oneline -5` to see recent commit style.
 
 ## Step 3: Generate commit message
 

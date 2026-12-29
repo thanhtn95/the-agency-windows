@@ -27,12 +27,12 @@ Commits happen at iteration, phase, and plan completion — not in between. Do n
 Each gate produces a standalone receipt at:
 
 ```
-agency/workstreams/{ws}/quality-gate-reports/qgr-{boundary}-{phase.iter}-{stage-hash}-{YYYYMMDD-HHMM}.md
+agency/workstreams/{ws}/qgr/{org}-{principal}-{agent}-{ws}-{project}-qgr-{boundary}-{YYYYMMDD-HHMM}-{hash_e_short}.md
 ```
 
-For workstreams with multiple projects, use `agency/workstreams/{ws}/project/{project}/quality-gate-reports/`. The QGR frontmatter must include `agent: {repo}/{principal}/{agent}` for attribution. The stage hash is a deterministic hash of the staged changes (computed by `agency/tools/stage-hash`). `/git-safe-commit` checks for a matching receipt before committing — no receipt means no QG was run.
+Always written by `receipt-sign`. Hash E is a deterministic hash of the reviewed diff (computed by `agency/tools/diff-hash`). `/git-safe-commit` checks for a matching receipt (`receipt-verify --latest --working`) before committing — no receipt means no QG was run.
 
-**Receipt chain:** Each QGR is part of a five-hash chain linking the artifact through the gate (see `REFERENCE-RECEIPT-INFRASTRUCTURE.md` when available). The chain provides an auditable link: staged changes → stage hash → QGR file → commit → PR. `pr-create` (via `/release` or `/pr-prep`) verifies the receipt chain before pushing — a PR cannot be created without a valid T4 QGR receipt matching the current diff.
+**Receipt chain:** Each QGR is part of a five-hash chain linking the artifact through the gate (see `REFERENCE-RECEIPT-INFRASTRUCTURE.md`). The chain provides an auditable link: reviewed changes → Hash E → QGR file → commit → PR. `pr-create` (via `/release` or `/pr-prep`) verifies the receipt chain before pushing — a PR cannot be created without a valid T4 QGR receipt matching the current diff.
 
 ### Gate Tiers
 
@@ -40,14 +40,14 @@ Gates are tiered by commit boundary type. Higher tiers include all lower-tier ch
 
 | Tier | Boundary | Checks | Time budget | Skill |
 |------|----------|--------|-------------|-------|
-| **T1** | Iteration commit | Stage-hash match + build/compile + format + relevant fast tests | **<60s** | `/iteration-complete` |
+| **T1** | Iteration commit | Receipt match + build/compile + format + relevant fast tests | **<60s** | `/iteration-complete` |
 | **T2** | Phase commit | T1 + full relevant unit tests (changed-file scoping) | <120s | `/phase-complete` (pre-squash) |
 | **T3** | Phase complete | Full test suite + MAR on phase artifacts | <5min | `/phase-complete` (deep QG) |
 | **T4** | Pre-PR | Full diff QG vs `origin/<default>` | <5min | `/pr-prep` |
 
-**T1 is the iteration gate.** Stage-hash match proves the QGR was generated for the exact staged changes. Build/compile catches syntax errors. Format runs on save AND at T1 (belt and suspenders — both cheap). Relevant fast tests run tests that map to changed files (see Changed-File Test Scoping below). If tests exceed the 60s budget, test scoping needs improvement — not skipping.
+**T1 is the iteration gate.** A receipt match proves the QGR was generated for the exact changes being committed. Build/compile catches syntax errors. Format runs on save AND at T1 (belt and suspenders — both cheap). Relevant fast tests run tests that map to changed files (see Changed-File Test Scoping below). If tests exceed the 60s budget, test scoping needs improvement — not skipping.
 
-**T1 baseline is universal:** `stage-hash match + build/compile` works for every language. Format and lint are optional per language toolchain (Swift has no standard linter, JS has eslint). Relevant unit tests included if they fit the time budget.
+**T1 baseline is universal:** `receipt match + build/compile` works for every language. Format and lint are optional per language toolchain (Swift has no standard linter, JS has eslint). Relevant unit tests included if they fit the time budget.
 
 **T2 adds full scoped tests.** All unit tests relevant to the changed files, not just fast tests. 120s budget. This runs during phase commit before squash.
 

@@ -119,7 +119,9 @@ if [[ -n "$FILE" ]]; then
         exit 1
     fi
 
-    FULL_HASH=$(_sha256 "$FILE" | cut -d' ' -f1)
+    # Ignore line endings: git on Windows may rewrite LF to CRLF at any checkout,
+    # and that must not invalidate a document's receipt.
+    FULL_HASH=$(tr -d '\r' < "$FILE" | _sha256 | cut -d' ' -f1)
     SHORT_HASH="${FULL_HASH:0:7}"
     FILE_COUNT=1
 

@@ -7,7 +7,8 @@
 # receipt frontmatter. Exit 0 = valid, exit 1 = blocked.
 #
 # Usage:
-#   ./agency/tools/receipt-verify                                    # auto-detect
+#   ./agency/tools/receipt-verify --latest                           # newest code receipt
+#   ./agency/tools/receipt-verify --latest --working                 # ... before committing
 #   ./agency/tools/receipt-verify --workstream devex --project git-safe
 #   ./agency/tools/receipt-verify --file agency/receipts/specific.md
 #
@@ -23,14 +24,20 @@ RECEIPTS_DIR="$REPO_ROOT/agency/receipts"
 WORKSTREAM=""
 PROJECT=""
 SPECIFIC_FILE=""
+LATEST=false
+WORKING=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --workstream) WORKSTREAM="$2"; shift 2 ;;
         --project) PROJECT="$2"; shift 2 ;;
         --file) SPECIFIC_FILE="$2"; shift 2 ;;
+        --latest) LATEST=true; shift ;;
+        --working) WORKING=true; shift ;;
         --help)
-            echo "Usage: receipt-verify [--workstream <ws> --project <proj>] [--file <path>]"
+            echo "Usage: receipt-verify [--workstream <ws> --project <proj>] [--file <path>] [--latest] [--working]"
+            echo "  --latest   Check the newest quality-gate receipt of the current checkout"
+            echo "  --working  Check against the working tree instead of the last commit"
             exit 0
             ;;
         *) echo "Unknown argument: $1" >&2; exit 1 ;;
@@ -42,7 +49,7 @@ done
 frontmatter_value() {
     local file="$1"
     local key="$2"
-    grep "^${key}:" "$file" | head -1 | sed "s/^${key}:[[:space:]]*//" | tr -d '"'
+    grep "^${key}:" "$file" | head -1 | sed "s/^${key}:[[:space:]]*//" | tr -d '"\r' || true
 }
 
 # ── Helper: verify a single receipt ──────────────────────────────────────
@@ -56,11 +63,12 @@ verify_receipt() {
         return 1
     fi
 
-    local receipt_type hash_e diff_base receipt_version
+    local receipt_type hash_e diff_base receipt_version artifact
     receipt_type=$(frontmatter_value "$receipt_file" "type")
     hash_e=$(frontmatter_value "$receipt_file" "hash_e")
     diff_base=$(frontmatter_value "$receipt_file" "diff_base")
     receipt_version=$(frontmatter_value "$receipt_file" "receipt_version")
+    artifact=$(frontmatter_value "$receipt_file" "artifact")
 
     if [[ -z "$receipt_version" ]]; then
         [[ "$quiet" == "false" ]] && echo "BLOCKED: Receipt missing receipt_version: $receipt_file" >&2
@@ -76,12 +84,33 @@ verify_receipt() {
     local current_hash=""
     local base="${diff_base:-origin/main}"
 
-    if [[ "$receipt_type" == "qgr" || "$receipt_type" == "rgr" ]]; then
-        current_hash=$("$SCRIPT_DIR/diff-hash" --base "$base" 2>/dev/null || true)
+    if [[ "$receipt_type" == "rgr" ]]; then
+        # A review-gate receipt covers one document, not the diff
+        if [[ -z "$artifact" ]]; then
+            [[ "$quiet" == "false" ]] && echo "BLOCKED: Receipt does not name its document (artifact). Sign it again with receipt-sign --artifact." >&2
+            return 1
+        fi
+        base="$artifact"
+        if [[ "$WORKING" == "true" ]]; then
+            current_hash=$("$SCRIPT_DIR/diff-hash" --file "$artifact" 2>/dev/null || true)
+        else
+            local committed
+            committed=$(mktemp "${TMPDIR:-/tmp}/receipt-artifact.XXXXXX")
+            if git show "HEAD:$artifact" > "$committed" 2>/dev/null; then
+                current_hash=$("$SCRIPT_DIR/diff-hash" --file "$committed" 2>/dev/null || true)
+            fi
+            rm -f "$committed"
+        fi
+    elif [[ "$receipt_type" == "qgr" ]]; then
+        if [[ "$WORKING" == "true" ]]; then
+            current_hash=$("$SCRIPT_DIR/diff-hash" --base "$base" --working 2>/dev/null || true)
+        else
+            current_hash=$("$SCRIPT_DIR/diff-hash" --base "$base" 2>/dev/null || true)
+        fi
     fi
 
     if [[ -z "$current_hash" ]]; then
-        [[ "$quiet" == "false" ]] && echo "BLOCKED: Could not compute current hash for verification (diff base: $base)" >&2
+        [[ "$quiet" == "false" ]] && echo "BLOCKED: Could not compute current hash for verification (compared with: $base)" >&2
         return 1
     fi
 
@@ -90,10 +119,15 @@ verify_receipt() {
 
     if [[ "$short_hash_e" != "$current_hash" ]]; then
         [[ "$quiet" == "false" ]] && {
-            echo "BLOCKED: Receipt hash does not match current code." >&2
+            echo "BLOCKED: Receipt hash does not match current $([[ "$receipt_type" == "rgr" ]] && echo document || echo code)." >&2
             echo "  Receipt: $short_hash_e (from $(basename "$receipt_file"))" >&2
-            echo "  Current: $current_hash (base: $base)" >&2
-            echo "  Code changed after the gate ran. Run /pr-prep again." >&2
+            if [[ "$receipt_type" == "rgr" ]]; then
+                echo "  Current: $current_hash ($artifact)" >&2
+                echo "  The document changed after its review. Review it again and sign a new receipt." >&2
+            else
+                echo "  Current: $current_hash (base: $base)" >&2
+                echo "  Code changed after the gate ran. Run /pr-prep again." >&2
+            fi
         }
         return 1
     fi
@@ -103,6 +137,16 @@ verify_receipt() {
 }
 
 # ── Main logic ───────────────────────────────────────────────────────────
+
+if [[ "$LATEST" == "true" ]]; then
+    TREE_ROOT="$(git rev-parse --show-toplevel)"
+    SPECIFIC_FILE=$(find "$TREE_ROOT/agency/workstreams" -path "*/qgr/*.md" -print0 2>/dev/null | xargs -0 -r ls -t 2>/dev/null | head -1 || true)
+    if [[ -z "$SPECIFIC_FILE" ]]; then
+        echo "BLOCKED: No quality-gate receipt found. Run /quality-gate to produce one." >&2
+        exit 1
+    fi
+    cd "$TREE_ROOT"
+fi
 
 if [[ -n "$SPECIFIC_FILE" ]]; then
     verify_receipt "$SPECIFIC_FILE"

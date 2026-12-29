@@ -86,3 +86,95 @@ sign() {
         assert_success
     done
 }
+
+@test "commit: says whether a quality-gate receipt covers the code" {
+    git config user.name "Lan"
+    sign
+    run ./agency/tools/git-safe-commit "feat: cart" --no-work-item --all
+    assert_success
+    assert_output_contains "Covered by a quality-gate receipt"
+
+    echo "exports.total = 2" > cart.js
+    run ./agency/tools/receipt-verify --latest --working
+    assert_failure
+    run ./agency/tools/git-safe-commit "feat: more" --no-work-item --all
+    assert_success
+    assert_output_contains "no quality-gate receipt covers this code"
+
+    # Documents need no code receipt
+    echo "notes" > notes.md
+    run ./agency/tools/git-safe-commit "misc: notes" --no-work-item --all
+    assert_success
+    [[ "$output" != *"quality-gate receipt"* ]]
+}
+
+DOC=agency/workstreams/shop/pvr.md
+
+sign_doc() {
+    local hash
+    hash=$(./agency/tools/diff-hash --file "$DOC" --json | sed 's/.*"full_hash":"//; s/".*//')
+    ./agency/tools/receipt-sign --type rgr --boundary pvr --org shop --principal lan \
+        --agent cart --workstream shop --project pvr --artifact "$DOC" \
+        --hash-a "$hash" --hash-b "$hash" --hash-c "$hash" --hash-d "$hash" --hash-e "${1:-$hash}"
+}
+
+@test "document receipt: verifies its document, whatever the line endings" {
+    mkdir -p "$(dirname "$DOC")"
+    printf '# PVR\nreviewed\n' > "$DOC"
+    sign_doc
+    git add -A
+    git commit --quiet --no-verify -m "pvr"
+    run ./agency/tools/receipt-verify --workstream shop --project pvr
+    assert_success
+    printf '# PVR\r\nreviewed\r\n' > "$DOC"
+    run ./agency/tools/receipt-verify --file agency/workstreams/shop/rgr/*.md --working
+    assert_success
+
+    printf '# PVR\nchanged\n' > "$DOC"
+    git add -A
+    git commit --quiet --no-verify -m "changed"
+    run ./agency/tools/receipt-verify --file agency/workstreams/shop/rgr/*.md
+    assert_failure
+    assert_output_contains "document changed after its review"
+}
+
+@test "document receipt: must name its document and carry its hash" {
+    mkdir -p "$(dirname "$DOC")"
+    echo "# PVR" > "$DOC"
+    run sign_doc 1234567
+    assert_failure
+    assert_output_contains "is not the hash of"
+    run ./agency/tools/receipt-sign --type rgr --boundary pvr --org shop --principal lan \
+        --agent cart --workstream shop --project pvr \
+        --hash-a a --hash-b b --hash-c c --hash-d d --hash-e e
+    assert_failure
+    assert_output_contains "needs --artifact"
+}
+
+@test "pull request: a document receipt newer than the code receipt does not block it" {
+    mkdir -p "$(dirname "$DOC")"
+    echo "# PVR" > "$DOC"
+    sign
+    sleep 1
+    sign_doc
+    git add -A
+    git commit --quiet --no-verify -m "cart and pvr"
+    run ./agency/tools/pr-create --title t --body b
+    assert_success
+    assert_output_contains "Reviewed document unchanged: $DOC"
+    assert_output_contains "gh pr create"
+}
+
+@test "pull request: a document changed after its review blocks it" {
+    mkdir -p "$(dirname "$DOC")"
+    echo "# PVR" > "$DOC"
+    sign_doc
+    echo "# PVR, changed" > "$DOC"
+    sign
+    git add -A
+    git commit --quiet --no-verify -m "cart and pvr"
+    run ./agency/tools/pr-create --title t --body b
+    assert_failure
+    assert_output_contains "$DOC changed after its review"
+    [[ "$output" != *"gh pr create"* ]]
+}

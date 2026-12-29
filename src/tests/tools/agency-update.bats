@@ -159,6 +159,27 @@ EOF
     cmp .gitignore "$root/before"
 }
 
+@test "agency update: commits the tool tests it adds, not the project's own" {
+    local root
+    root=$(setup_update_fixture)
+    mkdir -p "$root/source/src/tests/tools" "$root/target/tests/tools"
+    echo "# framework" > "$root/source/src/tests/tools/from-framework.bats"
+    echo "# helper" > "$root/source/src/tests/test_helper.bash"
+    ( cd "$root/source" && git add -A && \
+        git -c user.name=t -c user.email=t@t commit --quiet -m tests --no-verify )
+    git -C "$root/target" config user.name t
+    git -C "$root/target" config user.email t@t
+    echo "# mine" > "$root/target/tests/tools/mine.bats"
+
+    AGENCY_SOURCE="$root/source" run_agency update "$root/target"
+    assert_success
+    run git -C "$root/target" ls-files tests
+    assert_output_contains "tests/tools/from-framework.bats"
+    assert_output_contains "tests/test_helper.bash"
+    run git -C "$root/target" status --porcelain -uall -- tests
+    [ "$output" = "?? tests/tools/mine.bats" ]
+}
+
 @test "agency update: dry-run skips dirty-tree gate" {
     local root
     root=$(setup_update_fixture)

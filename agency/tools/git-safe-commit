@@ -645,6 +645,19 @@ main() {
         COMMIT_HASH=$(git log -1 --format='%h')
         echo "Committed: $COMMIT_HASH"
 
+        # Say whether a quality-gate receipt covers this code. Information only:
+        # commits are never blocked for it, pull requests are. Checked after the
+        # commit because that is exactly what receipt-verify compares.
+        local code_files
+        code_files=$(git show --name-only --format= HEAD | grep -vE '\.(md|txt|json|yaml|yml)$|^$' || true)
+        if [[ -x "$SCRIPT_DIR/receipt-verify" && -n "$code_files" ]]; then
+            if "$SCRIPT_DIR/receipt-verify" --latest >/dev/null 2>&1; then
+                echo "Covered by a quality-gate receipt."
+            else
+                echo "Note: no quality-gate receipt covers this code. A pull request will need one (/pr-prep)."
+            fi
+        fi
+
         # Dispatch "committed" notification to captain
         #
         # What Problem: Captain needs structured commit metadata for coordination —

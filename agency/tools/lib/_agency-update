@@ -777,14 +777,24 @@ UPDATE_STUB_EOF
         fw_dirty=$(git -C "$TARGET_DIR" status --porcelain -- 'agency/' '.claude/' 2>/dev/null \
             | grep -v -E "$_RUNTIME_PATHS" || true)
 
-        if [[ -n "$fw_dirty" || ${#merged_dotfiles[@]} -gt 0 ]]; then
+        # The tool tests synced above live outside agency/ and .claude/. Commit
+        # exactly the ones that come from the framework, never the project's own.
+        local synced_tests=() test_file
+        while IFS= read -r test_file; do
+            if [[ "$test_file" == "tests/test_helper.bash" || -f "$SOURCE_DIR/src/$test_file" ]]; then
+                synced_tests+=("$test_file")
+            fi
+        done < <(git -C "$TARGET_DIR" -c core.quotepath=off ls-files --modified --others --exclude-standard \
+            -- 'tests/tools' 'tests/test_helper.bash' 2>/dev/null | sort -u)
+
+        if [[ -n "$fw_dirty" || ${#merged_dotfiles[@]} -gt 0 || ${#synced_tests[@]} -gt 0 ]]; then
             log_step "Auto-committing framework sync"
             local short_from="${from_commit:0:8}"
             local short_to="${to_commit:0:8}"
             local msg="misc: agency update — framework sync ${short_from} → ${short_to}"
             # Stage ONLY framework paths. Non-framework dirty files are left
             # untouched — the adopter's in-progress work is preserved.
-            ( cd "$TARGET_DIR" && git add agency/ .claude/ "${merged_dotfiles[@]+"${merged_dotfiles[@]}"}" 2>/dev/null || true )
+            ( cd "$TARGET_DIR" && git add agency/ .claude/ "${merged_dotfiles[@]+"${merged_dotfiles[@]}"}" "${synced_tests[@]+"${synced_tests[@]}"}" 2>/dev/null || true )
             ( cd "$TARGET_DIR" && git commit -m "$msg" --no-verify >/dev/null 2>&1 ) || \
                 log_warn "Auto-commit failed — commit framework changes manually"
             log_info "Framework sync committed"

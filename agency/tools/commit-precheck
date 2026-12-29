@@ -9,7 +9,7 @@
 # running everything, (3) 60s budget with graceful timeout (warn, don't block).
 # Stripped code-review entirely — it belongs in /iteration-complete and
 # /phase-complete, not pre-commit. Kept format/lint/typecheck for JS/TS projects
-# that have them. Added stage-hash warn for QGR receipt tracking.
+# that have them. (git-safe-commit reports whether a QGR receipt covers the commit.)
 #
 # Written: 2026-04-07 during devex Phase 1.3 (commit-precheck rewrite)
 #
@@ -500,25 +500,6 @@ EOF
                         exit 2
                     fi
                 fi
-            fi
-        fi
-    fi
-
-    # Step 5: Stage-hash check (warn-only)
-    local stage_hash_tool="$SCRIPT_DIR/stage-hash"
-    if [[ -x "$stage_hash_tool" && "$DRY_RUN" != "true" ]]; then
-        local current_hash
-        current_hash=$("$stage_hash_tool" 2>/dev/null || true)
-        if [[ -n "$current_hash" ]]; then
-            log_info "Stage hash: $current_hash"
-            # Check for matching QGR receipt (warn-only, don't block)
-            local qgr_match
-            # Glob over every principal dir — receipts may be produced by
-            # any contributor's principal sandbox in multi-principal repos.
-            # Fixed in D41-R19 (issue #111) — was hardcoded to usr/jordan/.
-            qgr_match=$(ls usr/*/*/qgr-*-"$current_hash"-*.md 2>/dev/null | head -1 || true)
-            if [[ -z "$qgr_match" ]]; then
-                log_warn "No QGR receipt for stage hash $current_hash (warn-only)"
             fi
         fi
     fi

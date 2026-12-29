@@ -158,7 +158,7 @@ Work moves through three streams, each with its own gate:
 | **Delivery stream** | PRs and releases — shipping to origin | `/release`, `pr-create` | QGR required by `/git-safe-commit` before push |
 | **Value stream** | Builds and deployments — production value | `/deploy` | Deployment receipt |
 
-Each gate produces a **receipt**: the QGR for code gates, methodology artifact receipts for non-code gates. `/git-safe-commit` verifies a receipt exists (stage-hash match) before allowing a commit. `pr-create` verifies receipt before push. Gates are mechanical — they check for receipt existence, not receipt quality (human judgment stays where it belongs: principal approval at phase boundaries).
+Each gate produces a **receipt**: the QGR for code gates, methodology artifact receipts for non-code gates. `/git-safe-commit` checks for a matching receipt and asks before committing without one. `pr-create` verifies receipt before push. Gates are mechanical — they check for receipt existence, not receipt quality (human judgment stays where it belongs: principal approval at phase boundaries).
 
 ---
 

@@ -4,7 +4,8 @@
 #
 # How & Why: Wraps gh pr create with mandatory checks:
 # 1. Must be on a branch, not main
-# 2. receipt-verify must pass (QGR or RGR with valid hash)
+# 2. receipt-verify must pass (newest QGR), and a changed document that has
+#    review receipts (RGR) must match one of them
 # 3. agency_version must be bumped
 # Hookify blocks raw gh pr create.
 #
@@ -64,7 +65,8 @@ echo "✓ On branch: $BRANCH"
 # ── Step 2: Verify receipt ───────────────────────────────────────────────
 
 # D42-R3 / v46.1-R1: four-tier receipt search
-# Tier 1: per-workstream qgr/ and rgr/ (post-v46 canonical)
+# Tier 1: per-workstream qgr/ (post-v46 canonical). rgr/ receipts cover one
+# document each, not the code, so they are checked separately in Step 3b.
 # The trailing `|| true` is load-bearing under `set -o pipefail`: `head -1`
 # closes the pipe after the first line, which SIGPIPEs the upstream `ls`
 # once there are more receipts than fit its stdio buffer (races in at ~100+).
@@ -76,7 +78,7 @@ echo "✓ On branch: $BRANCH"
 # DIRECTORY and returns a spurious entry (e.g. "usr") — the -z check then passes
 # and the tool tries to verify a non-receipt. BSD xargs (macOS) skips on empty by
 # default AND supports -r, so -r is correct on both. (#42, container gate.)
-NEWEST_RECEIPT=$(find "$REPO_ROOT/agency/workstreams" \( -path "*/qgr/*.md" -o -path "*/rgr/*.md" \) 2>/dev/null | xargs -r ls -t 2>/dev/null | head -1 || true)
+NEWEST_RECEIPT=$(find "$REPO_ROOT/agency/workstreams" -path "*/qgr/*.md" 2>/dev/null | xargs -r ls -t 2>/dev/null | head -1 || true)
 
 if [[ -z "$NEWEST_RECEIPT" ]]; then
     # Tier 2: legacy flat receipts dir
@@ -154,6 +156,31 @@ fi
 
 CURRENT_VERSION=$(grep -o '"agency_version": "[^"]*"' "$MANIFEST" | cut -d'"' -f4)
 echo "✓ Version bumped: $CURRENT_VERSION"
+
+# ── Step 3b: Reviewed documents must still be what was reviewed ──────────
+
+RGR_RECEIPTS=$(find "$REPO_ROOT/agency/workstreams" -path "*/rgr/*.md" 2>/dev/null || true)
+if [[ -n "$RGR_RECEIPTS" ]]; then
+    while IFS= read -r doc; do
+        doc_receipts=0
+        doc_ok=false
+        while IFS= read -r receipt; do
+            [[ "$(grep -m1 '^artifact:' "$receipt" | tr -d '\r')" == "artifact: $doc" ]] || continue
+            doc_receipts=$((doc_receipts + 1))
+            if (cd "$REPO_ROOT" && "$SCRIPT_DIR/receipt-verify" --file "$receipt") >/dev/null 2>&1; then
+                doc_ok=true
+                break
+            fi
+        done <<< "$RGR_RECEIPTS"
+        [[ "$doc_receipts" -gt 0 ]] || continue
+        if [[ "$doc_ok" != "true" ]]; then
+            echo "BLOCKED: $doc changed after its review." >&2
+            echo "  Review it again and sign a new receipt (receipt-sign --type rgr --artifact)." >&2
+            exit 1
+        fi
+        echo "✓ Reviewed document unchanged: $doc"
+    done < <(git -C "$REPO_ROOT" -c core.quotepath=off diff --name-only --diff-filter=d "$DEFAULT_REF"...HEAD)
+fi
 
 # ── Step 4: Create the PR ────────────────────────────────────────────────
 

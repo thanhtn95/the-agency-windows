@@ -24,7 +24,8 @@
 #     --hash-d-source "transcript" \
 #     --hash-d-transcript <path> \
 #     --hash-e <sha256> \
-#     --diff-base origin/main \
+#     --diff-base origin/main \        (qgr)
+#     --artifact <path of the document> \   (rgr, instead of --diff-base)
 #     --summary "Review summary text"
 #
 # Written: 2026-04-14 during captain session (receipt infrastructure Phase 1)
@@ -80,6 +81,7 @@ HASH_D_SOURCE=""
 HASH_D_TRANSCRIPT=""
 HASH_E=""
 DIFF_BASE="origin/main"
+ARTIFACT=""
 SUMMARY=""
 
 while [[ $# -gt 0 ]]; do
@@ -99,10 +101,13 @@ while [[ $# -gt 0 ]]; do
         --hash-d-transcript) HASH_D_TRANSCRIPT="$2"; shift 2 ;;
         --hash-e) HASH_E="$2"; shift 2 ;;
         --diff-base) DIFF_BASE="$2"; shift 2 ;;
+        --artifact) ARTIFACT="$2"; shift 2 ;;
         --summary) SUMMARY="$2"; shift 2 ;;
         --help)
-            echo "Usage: receipt-sign [-C <repo-root>] --type qgr|rgr --boundary <boundary> --org <org> --principal <principal> --agent <agent> --workstream <ws> --project <proj> --hash-a <h> --hash-b <h> --hash-c <h> --hash-d <h> --hash-e <h> [--hash-d-source <src>] [--hash-d-transcript <path>] [--diff-base <ref>] [--summary <text>]"
+            echo "Usage: receipt-sign [-C <repo-root>] --type qgr|rgr --boundary <boundary> --org <org> --principal <principal> --agent <agent> --workstream <ws> --project <proj> --hash-a <h> --hash-b <h> --hash-c <h> --hash-d <h> --hash-e <h> [--hash-d-source <src>] [--hash-d-transcript <path>] [--diff-base <ref> | --artifact <path>] [--summary <text>]"
             echo ""
+            echo "  --artifact      The reviewed document, relative to the repo root. Required"
+            echo "                  with --type rgr; --hash-e must be its diff-hash --file hash."
             echo "  -C <repo-root>  Write the receipt into <repo-root> instead of this tool's"
             echo "                  own checkout. Must be the FIRST argument. Used by"
             echo "                  pr-captain-land to sign into its scratch worktree."
@@ -161,6 +166,25 @@ for _component_name in workstream org principal agent project boundary; do
     fi
 done
 
+# A review-gate receipt is about one document. Record which one, and refuse a hash
+# that is not that document's, or receipt-verify could never match it.
+if [[ "$TYPE" == "rgr" ]]; then
+    if [[ -z "$ARTIFACT" || "$ARTIFACT" == /* || "$ARTIFACT" == *".."* || ! -f "$REPO_ROOT/$ARTIFACT" ]]; then
+        echo "Error: --type rgr needs --artifact <path of the document, relative to the repo root>" >&2
+        exit 1
+    fi
+    ARTIFACT="${ARTIFACT#./}"
+    ARTIFACT_HASH="$("$SCRIPT_DIR/diff-hash" --file "$REPO_ROOT/$ARTIFACT")"
+    if [[ "${HASH_E:0:7}" != "$ARTIFACT_HASH" ]]; then
+        echo "Error: --hash-e is not the hash of $ARTIFACT ($ARTIFACT_HASH)." >&2
+        echo "  Get it with: ./agency/tools/diff-hash --file $ARTIFACT --json" >&2
+        exit 1
+    fi
+elif [[ -n "$ARTIFACT" ]]; then
+    echo "Error: --artifact is only for --type rgr" >&2
+    exit 1
+fi
+
 # Pin the diff base to the commit it names right now. A local branch moves when
 # another agent's work is merged, and HEAD moves with the next commit; either one
 # would invalidate this receipt although the reviewed code did not change.
@@ -200,6 +224,10 @@ if [[ -n "$HASH_D_TRANSCRIPT" ]]; then
     HASH_D_TRANSCRIPT_LINE="hash_d_transcript: $HASH_D_TRANSCRIPT"
 fi
 
+# A document receipt names its document; a code receipt names its diff base
+SUBJECT_LINE="diff_base: $DIFF_BASE"
+[[ "$TYPE" == "rgr" ]] && SUBJECT_LINE="artifact: $ARTIFACT"
+
 # Write receipt
 cat > "$FILEPATH" << RECEIPT
 ---
@@ -211,7 +239,7 @@ principal: $PRINCIPAL
 agent: $AGENT
 workstream: $WORKSTREAM
 project: $PROJECT
-diff_base: $DIFF_BASE
+$SUBJECT_LINE
 hash_a: $HASH_A
 hash_b: $HASH_B
 hash_c: $HASH_C

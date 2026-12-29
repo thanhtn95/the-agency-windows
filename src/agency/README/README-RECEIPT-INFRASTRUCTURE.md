@@ -34,7 +34,7 @@ Every Valueflow boundary produces a receipt:
 - Iteration complete → quality gate → QGR
 - Phase complete → quality gate → QGR
 
-At PR/release time, `receipt-verify` finds all receipts for the current workstream and project and checks that Hash E on each matches the current artifact. Missing or stale receipt → blocked.
+At PR/release time, `pr-create` checks that Hash E of the newest QGR matches the current code, and that each changed document with review receipts matches one of them. Missing or stale → blocked.
 
 ## Tools
 
@@ -61,7 +61,7 @@ Receipt directories (`qgr/` and `rgr/`) are excluded from all hash computations 
 
 ### Read Path (three-tier, backward compatible)
 
-`receipt-verify` and `pr-create` search receipts in this order:
+`receipt-verify` and `pr-create` search code receipts (`pr-create` checks `rgr/` separately, per document) in this order:
 
 1. `agency/workstreams/*/qgr/` and `rgr/` (current — checked first)
 2. `agency/receipts/` (legacy fallback)
