@@ -228,6 +228,7 @@ YAML
     # Create a file matching the provider name but not executable
     echo '#!/bin/bash' > agency/tools/preview-broken
     # Intentionally NO chmod +x
+    [[ ! -x agency/tools/preview-broken ]] || skip "every script is executable here (NTFS)"
     run ./agency/tools/preview
     [ "$status" -eq 1 ]
     [[ "$output" == *"broken"* ]]

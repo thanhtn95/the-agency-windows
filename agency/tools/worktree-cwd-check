@@ -46,9 +46,14 @@ if [[ -z "$WORKTREE_ROOT" ]]; then
     exit 0
 fi
 
-# Resolve real paths to handle symlinks
-WORKTREE_REAL=$(cd "$WORKTREE_ROOT" && pwd -P)
-CWD_REAL=$(pwd -P)
+# Resolve real paths to handle symlinks. Git Bash can spell one folder two ways
+# (/tmp/x and /c/Users/.../Temp/x); pwd -W prints the single Windows path, and
+# other platforms reject -W and use pwd -P.
+physical_pwd() {
+    cd -P . && { pwd -W 2>/dev/null || pwd -P; }
+}
+WORKTREE_REAL=$(cd "$WORKTREE_ROOT" && physical_pwd)
+CWD_REAL=$(physical_pwd)
 
 # Check containment
 if [[ "$CWD_REAL" == "$WORKTREE_REAL"* ]]; then

@@ -145,6 +145,14 @@ find_nearest_existing_dir() {
 # macOS would otherwise produce different strings for the same directory
 # depending on whether git resolved it (physical) or we cd'd via user
 # input (logical).
+#
+# Git Bash can spell one folder two ways (/tmp/x and /c/Users/.../Temp/x), and
+# pwd -P keeps whichever it was given. pwd -W prints the single Windows path;
+# other platforms reject -W and use pwd -P.
+physical_pwd() {
+    cd -P . && { pwd -W 2>/dev/null || pwd -P; }
+}
+
 get_worktree_root() {
     local path="$1"
     local dir top
@@ -154,7 +162,7 @@ get_worktree_root() {
     # in /tmp — a bare `.git` file/dir without a real git backing won't
     # satisfy git's own checks).
     top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || return 1
-    ( cd "$top" && pwd -P )
+    ( cd "$top" && physical_pwd )
 }
 
 # Get the repo root (canonical physical path). For worktrees, this is
@@ -168,9 +176,9 @@ get_repo_root() {
     # --git-common-dir returns the main .git directory; same for every
     # worktree of the repo. Its parent is the main checkout root.
     common=$(git -C "$dir" rev-parse --git-common-dir 2>/dev/null) || return 1
-    # Canonicalize via pwd -P so symlinked paths (e.g. /tmp vs /private/tmp
+    # Canonicalize via physical_pwd so symlinked paths (e.g. /tmp vs /private/tmp
     # on macOS) collapse to the same physical string for comparison.
-    ( cd "$dir" && cd "$common" && cd .. && pwd -P )
+    ( cd "$dir" && cd "$common" && cd .. && physical_pwd )
 }
 
 SOURCE_WORKTREE=$(get_worktree_root "$SOURCE" 2>/dev/null || true)

@@ -85,9 +85,10 @@ fi
 PROJECT_PATH="${PROJECT_PATH%/}"
 PROJECT_NAME="${PROJECT_PATH##*/}"
 
-if [[ ! "$PROJECT_NAME" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+# Same rule as agency init, checked here so a bad name leaves no folder behind.
+if [[ ! "$PROJECT_NAME" =~ ^[a-z0-9][a-z0-9_-]*$ || ${#PROJECT_NAME} -gt 32 ]]; then
     log_error "Invalid project name: $PROJECT_NAME"
-    echo "Use only letters, numbers, hyphens, and underscores."
+    echo "Use lowercase letters, numbers, hyphens, and underscores (32 characters at most)."
     exit 1
 fi
 

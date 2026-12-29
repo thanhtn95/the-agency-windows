@@ -183,6 +183,7 @@ teardown() {
 }
 
 @test "iscp_db_init creates directory with 700 permissions" {
+    skip_on_windows "NTFS does not store Unix permission bits"
     iscp_db_init
     local db
     db=$(iscp_db_path)
@@ -611,6 +612,7 @@ YAML
 }
 
 @test "DB file permissions are restrictive" {
+    skip_on_windows "NTFS does not store Unix permission bits"
     iscp_db_init
     local db
     db=$(iscp_db_path)

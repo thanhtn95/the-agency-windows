@@ -59,8 +59,8 @@ tools/                       # CLI tools for The Agency
 ## Tools
 
 **Session:**
-- `./agency/tools/myclaude WORKSTREAM AGENT` - Launch an agent
-- `./agency/tools/welcomeback` - Session restoration
+- `claude --agent AGENT` - Launch an agent
+- `/session-resume` - Session restoration
 - `./agency/tools/session-backup` - Save session context
 
 **Scaffolding:**
@@ -183,12 +183,12 @@ See `STARTER-RELEASE-PROCESS.md` for the complete workflow including:
 The captain is always available to help:
 
 ```bash
-./agency/tools/myclaude housekeeping captain "I need help with..."
+claude --agent captain "I need help with..."
 ```
 
 For first-time users, try the interactive tour:
 ```bash
-./agency/tools/myclaude housekeeping captain
+claude --agent captain
 # Then type: /agency-welcome
 ```
 

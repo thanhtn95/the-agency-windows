@@ -15,7 +15,7 @@ End-to-end onboarding for a new principal joining an agency-init'd repo.
 Wraps `./agency/tools/principal-onboard` which orchestrates: directory
 scaffold (via existing `principal-create` tool), template substitution
 (CLAUDE-PRINCIPAL.md, bootstrap handoff), agent registration
-(`.claude/agents/{name}-captain.md`), and `agency.yaml` mutation.
+(`.claude/agents/{name}/captain.md`), and `agency.yaml` mutation.
 
 This is the discoverable workshop-day command. Without it, adding a new
 principal requires hand-editing YAML, authoring captain.md from scratch,
@@ -78,7 +78,7 @@ Drop `--dry-run`. Re-run with the same args.
 
 1. `cat usr/<name>/CLAUDE-PRINCIPAL.md | head -30` — confirm template substituted correctly.
 2. `cat usr/<name>/captain/captain-handoff.md | head -20` — confirm bootstrap handoff readable.
-3. `cat .claude/agents/<name>-captain.md` — confirm agent registration present.
+3. `cat .claude/agents/<name>/captain.md` — confirm agent registration present.
 4. `grep -A 4 "^  <sysuser>:" agency/config/agency.yaml` — confirm YAML entry.
 
 ### Step 5: Commit (coordination artifact)

@@ -61,6 +61,13 @@ command_exists() {
     command -v "$1" &> /dev/null
 }
 
+# Helper: skip a test that relies on something Windows does not have
+skip_on_windows() {
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*) skip "$1" ;;
+    esac
+}
+
 # Helper: Assert file exists
 assert_file_exists() {
     local file="$1"

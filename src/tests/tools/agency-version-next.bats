@@ -136,9 +136,9 @@ TOOL="${REPO_ROOT}/agency/tools/agency-version-next"
     # Guards against the manifest drifting into a format the bump refuses —
     # which would make every land abort at step 4.
     current="$(python3 -c '
-import json
-print(json.load(open("'"${REPO_ROOT}"'/agency/config/manifest.json"))["agency_version"])
-')"
+import json, sys
+print(json.load(open(sys.argv[1]))["agency_version"])
+' "${REPO_ROOT}/agency/config/manifest.json")"
     run bash "$TOOL" "$current"
     [ "$status" -eq 0 ]
     [ -n "$output" ]

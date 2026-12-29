@@ -55,6 +55,23 @@ run_agency() {
     [[ -d "$tmpdir/.claude" ]]
 }
 
+@test "agency init: records the repo name only when there is no git remote" {
+    local dir
+    for dir in test-local test-remote; do
+        mkdir -p "${BATS_TEST_TMPDIR}/$dir"
+        git -C "${BATS_TEST_TMPDIR}/$dir" init -b main 2>/dev/null
+    done
+    git -C "${BATS_TEST_TMPDIR}/test-remote" remote add origin https://github.com/test-org/other-name.git
+
+    run_agency init "${BATS_TEST_TMPDIR}/test-local"
+    assert_success
+    grep -A1 '^repo:' "${BATS_TEST_TMPDIR}/test-local/agency/config/agency.yaml" | grep -q 'name: "test-local"'
+
+    run_agency init "${BATS_TEST_TMPDIR}/test-remote"
+    assert_success
+    ! grep -q '^repo:' "${BATS_TEST_TMPDIR}/test-remote/agency/config/agency.yaml"
+}
+
 @test "agency init: fails when already initialized" {
     local tmpdir
     tmpdir=$(mktemp -d)

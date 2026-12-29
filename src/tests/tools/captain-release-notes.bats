@@ -901,6 +901,7 @@ YAML
 }
 
 @test "captain-release-notes: dies when jq is missing" {
+    skip_on_windows "a symlinked bash cannot find its DLLs outside /usr/bin"
     cd "$TEST_REPO"
     BARE_DIR="${BATS_TEST_TMPDIR}/bare-path"
     mkdir -p "$BARE_DIR"
@@ -915,6 +916,7 @@ YAML
 }
 
 @test "captain-release-notes: dies when gh is missing" {
+    skip_on_windows "a symlinked bash cannot find its DLLs outside /usr/bin"
     cd "$TEST_REPO"
     BARE_DIR="${BATS_TEST_TMPDIR}/no-gh-path"
     mkdir -p "$BARE_DIR"

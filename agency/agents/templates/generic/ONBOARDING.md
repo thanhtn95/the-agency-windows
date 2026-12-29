@@ -4,7 +4,7 @@
 
 1. Launch the agent:
    ```bash
-   ./agency/tools/myclaude {{WORKSTREAM}} {{AGENT_NAME}}
+   claude --agent {{AGENT_NAME}}
    ```
 
 2. Review current work:

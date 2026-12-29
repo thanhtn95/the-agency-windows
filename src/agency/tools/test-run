@@ -70,6 +70,10 @@ done
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
 
+# With no UTF-8 locale, bats on Git Bash silently drops every test whose name
+# has a non-ASCII character (an arrow, an em dash).
+[[ -n "${LC_ALL:-}${LC_CTYPE:-}${LANG:-}" ]] || export LANG=C.UTF-8
+
 # --- Logging helpers ---
 
 log_info() { [[ "$VERBOSE" == "true" ]] && echo -e "${GREEN}[INFO]${NC} $1" || true; }

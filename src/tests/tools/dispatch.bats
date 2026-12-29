@@ -514,7 +514,7 @@ _create_dispatch() {
     [[ -L "$symlink" ]]
     local target
     target=$(readlink "$symlink")
-    [[ "$target" == "$original_file" ]]
+    [[ "$target" -ef "$original_file" ]]
 
     # Read should work via symlink
     run "$DISPATCH" read 1
@@ -705,8 +705,17 @@ _backdate() { _db_query "UPDATE dispatches SET created_at = strftime('%Y-%m-%dT%
 @test "dispatch prune: boundary — exactly N days kept, older resolved" {
     _create_dispatch "exactly 7d" commit; local at7; at7=$(_db_query "SELECT max(id) FROM dispatches;"); _backdate "$at7" 7
     _create_dispatch "8d old" commit; local at8; at8=$(_db_query "SELECT max(id) FROM dispatches;"); _backdate "$at8" 8
-    run "$DISPATCH" prune --type commit --older-days 7
-    [ "$status" -eq 0 ]
+    # Timestamps have minute precision: redo the prune if the minute changed
+    # between backdating and pruning, or "exactly 7d" is no longer exact.
+    local minute
+    for _ in 1 2 3; do
+        minute=$(date +%M)
+        _db_query "UPDATE dispatches SET status = 'unread' WHERE id = $at7;"
+        _backdate "$at7" 7
+        run "$DISPATCH" prune --type commit --older-days 7
+        [ "$status" -eq 0 ]
+        [ "$(date +%M)" = "$minute" ] && break
+    done
     # created_at < cutoff is strict: a dispatch exactly 7d old is NOT before the
     # (now-7d) cutoff, so it survives; 8d is resolved.
     [ "$(_db_query "SELECT status FROM dispatches WHERE id = $at7;")" != "resolved" ]

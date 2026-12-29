@@ -312,7 +312,7 @@ _update_main() {
     }
 
     # Real rsync, or our stdlib fallback where there is none (Windows)
-    source "$AGENCY_DIR/tools/lib/_rsync" || exit 1
+    source "$(dirname "${BASH_SOURCE[0]}")/_rsync" || exit 1
 
     # --- Build rsync exclude list ---
     local rsync_excludes=()

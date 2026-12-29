@@ -5,7 +5,7 @@
 # What Problem: principal-create scaffolds a bare usr/{name}/ but doesn't:
 #   - mutate agency.yaml (new principal entry)
 #   - drop CLAUDE-PRINCIPAL.md
-#   - write captain agent registration (.claude/agents/{name}-captain.md)
+#   - write captain agent registration (.claude/agents/{name}/captain.md)
 #   - bootstrap captain handoff
 # Without those, a fresh principal can't do useful work without manual editing.
 #
@@ -65,7 +65,7 @@ Optional:
   --github-user <handle>     GitHub username
   --repo-name <name>         repo name for templates (default: auto-detect from git)
   --no-yaml                  skip agency.yaml mutation
-  --no-agent-reg             skip .claude/agents/<name>-captain.md
+  --no-agent-reg             skip .claude/agents/<name>/captain.md
   --no-handoff               skip bootstrap captain handoff
   --force                    overwrite existing usr/{name}/
   --dry-run                  show what would be done
@@ -213,9 +213,9 @@ fi
 
 # --- Step 5: agent registration ---
 if [[ "$WRITE_AGENT" == "true" ]]; then
-    say "${BLUE}step 5${NC}: .claude/agents/$PRINCIPAL_NAME-captain.md"
-    AGENT_REG="$PROJECT_ROOT/.claude/agents/$PRINCIPAL_NAME-captain.md"
-    mkdir -p "$(dirname "$AGENT_REG")"
+    say "${BLUE}step 5${NC}: .claude/agents/$PRINCIPAL_NAME/captain.md"
+    AGENT_REG="$PROJECT_ROOT/.claude/agents/$PRINCIPAL_NAME/captain.md"
+    [[ "$DRY_RUN" == "true" ]] || mkdir -p "$(dirname "$AGENT_REG")"
     substitute_template \
         "$TEMPLATE_DIR/agent-captain.md.template" \
         "$AGENT_REG"
@@ -280,7 +280,7 @@ say ""
 say "Files:"
 say "  $PRINCIPAL_DIR/CLAUDE-PRINCIPAL.md"
 say "  $PRINCIPAL_DIR/captain/captain-handoff.md"
-say "  $PROJECT_ROOT/.claude/agents/$PRINCIPAL_NAME-captain.md"
+say "  $PROJECT_ROOT/.claude/agents/$PRINCIPAL_NAME/captain.md"
 say "  $PROJECT_ROOT/agency/config/agency.yaml  (entry: $SYS_USER → $PRINCIPAL_NAME)"
 say ""
 say "Next steps for $DISPLAY_NAME:"

@@ -116,24 +116,6 @@ claude mcp add browser-mcp npx @browsermcp/mcp
 - Ensure the Chrome extension has necessary permissions
 - Some sites may block automation - try a different approach
 
-## Integration with The Agency
-
-### Browser Agent
-
-The `browser` agent (`agency/agents/browser/agent.md`) is configured to use Browser MCP when available:
-
-```bash
-./agency/tools/myclaude housekeeping browser
-```
-
-### Collaboration Requests
-
-Other agents can request browser work:
-
-```bash
-./agency/tools/collaborate browser "Fetch the API documentation from..."
-```
-
 ## References
 
 - [Browser MCP](https://browsermcp.io)

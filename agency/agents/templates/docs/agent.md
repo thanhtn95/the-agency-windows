@@ -21,7 +21,7 @@ Documentation specialist focused on creating clear, comprehensive, and maintaina
 ## How to Spin Up
 
 ```bash
-./agency/tools/myclaude {{WORKSTREAM}} {{AGENT_NAME}}
+claude --agent {{AGENT_NAME}}
 ```
 
 ## Knowledge Base

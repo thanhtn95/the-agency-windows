@@ -329,6 +329,16 @@ _init_main() {
     done
 
     # Config
+    # Agent addresses start with the repo name, normally read from the git remote.
+    # A new project often has none yet, and messaging would silently do nothing,
+    # so record the project name instead.
+    local repo_block=""
+    if ! git -C "$TARGET_DIR" remote get-url origin >/dev/null 2>&1; then
+        repo_block="
+repo:
+  name: \"$PROJECT_NAME\"
+"
+    fi
     mkdir -p "$TARGET_DIR/agency/config"
     cat > "$TARGET_DIR/agency/config/agency.yaml" << YAML_EOF
 # Agency Configuration for $PROJECT_NAME
@@ -342,7 +352,7 @@ principals:
 project:
   name: "$PROJECT_NAME"
   timezone: "$TIMEZONE"
-
+${repo_block}
 framework:
   version: "$framework_version"
   installed_at: "$(date -u '+%Y-%m-%dT%H:%M:%S+00:00')"

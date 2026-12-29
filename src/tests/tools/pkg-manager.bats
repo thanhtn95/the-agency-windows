@@ -19,6 +19,9 @@ setup() {
     PROJ="$BATS_TEST_TMPDIR/proj"
     STUBS="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$PROJ" "$STUBS"
+    # python3 is not in the system dirs everywhere (Windows, pyenv, nix).
+    printf '#!/bin/sh\nPATH="%s" exec "%s" "$@"\n' "$PATH" "$(command -v python3)" > "$STUBS/python3"
+    chmod +x "$STUBS/python3"
 }
 
 # stub <name>... — put fake executables on a PATH that contains nothing else

@@ -181,7 +181,7 @@ Using zod for schema validation, recommend same on server.
 
 ### Session Start
 
-1. Agent launches via `./agency/tools/myclaude {workstream} {agent}`
+1. Agent launches via `claude --agent {agent}`
 2. Session hook provides context (last work, uncommitted changes, instructions)
 3. Agent tells user what they were working on
 4. Agent asks what to work on next
@@ -312,7 +312,7 @@ Every Agency project has a `housekeeping` agent:
 - **Always available**: Your guide when you're unsure
 - **Dogfooding**: Uses Agency patterns to maintain Agency
 
-Launch: `./agency/tools/myclaude housekeeping captain`
+Launch: `claude --agent captain`
 
 ---
 

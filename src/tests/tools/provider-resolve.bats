@@ -268,6 +268,7 @@ EOF
 }
 
 @test "resolve_provider: fails when tool not executable" {
+    skip_on_windows "chmod -x has no effect on NTFS"
     setup_provider_fixture
     chmod -x "$FIXTURE_DIR/agency/tools/secret-vault"
     run bash -c "CLAUDE_PROJECT_DIR='$FIXTURE_DIR' source '$FIXTURE_DIR/agency/tools/lib/_provider-resolve' && resolve_provider secrets 2>&1"

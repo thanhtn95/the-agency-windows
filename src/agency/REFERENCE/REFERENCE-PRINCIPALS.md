@@ -171,17 +171,15 @@ Principal names must:
 **Valid:** `alice`, `bob-smith`, `user_123`
 **Invalid:** `123user`, `alice!`, `bob@work`
 
-## Integration with myclaude
+## How your principal is found
 
-The `myclaude` launcher checks principal status on every launch:
+Tools look your system username up under `principals:` in `agency/config/agency.yaml`.
+`AGENCY_PRINCIPAL` overrides that when it is set. To check the result:
 
-1. **Is this an Agency project?** - Looks for `agency/config/agency.yaml`
-2. **Is this the starter template?** - Checks for `.agency-starter` marker
-3. **Is setup complete?** - Checks for `.agency-setup-complete`
-4. **Is AGENCY_PRINCIPAL set?** - Checks environment variable
-5. **Does principal directory exist?** - Checks `usr/$AGENCY_PRINCIPAL/`
-
-If any check fails, `myclaude` guides you through the appropriate setup.
+```bash
+./agency/tools/agent-identity
+# {repo}/{principal}/{agent}
+```
 
 ## Troubleshooting
 
@@ -258,7 +256,7 @@ Options:
   --github-user <h>     GitHub username
   --repo-name <name>    repo name for templates (default: auto-detect from git)
   --no-yaml             skip agency.yaml mutation
-  --no-agent-reg        skip .claude/agents/<name>-captain.md
+  --no-agent-reg        skip .claude/agents/<name>/captain.md
   --no-handoff          skip bootstrap captain handoff
   --force               overwrite existing usr/{name}/
   --dry-run             show what would be done

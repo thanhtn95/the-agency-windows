@@ -25,6 +25,10 @@
 
 set -euo pipefail
 
+# With no UTF-8 locale, bats on Git Bash silently drops every test whose name
+# has a non-ASCII character (an arrow, an em dash).
+[[ -n "${LC_ALL:-}${LC_CTYPE:-}${LANG:-}" ]] || export LANG=C.UTF-8
+
 TOOL_VERSION="3.0.0"
 
 SCRIPT_DIR="${SCRIPT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"

@@ -58,7 +58,7 @@ The vault automatically locks after 30 minutes of inactivity for security.
 
 ### Session Tokens
 
-When you launch an agent via `./agency/tools/myclaude`, a session token is generated automatically if the vault is unlocked. This keeps the vault accessible during your Claude Code session without repeated unlocking.
+`secret vault unlock` also creates a session token and prints it. Export it as `VAULT_SESSION_TOKEN` before starting Claude Code to keep the vault accessible during your session without repeated unlocking.
 
 ## Creating Secrets
 
@@ -131,7 +131,7 @@ Tag secrets for use by specific tools:
 ./agency/tools/secret tag github-token --tool=gh
 
 # Tag for local Agency tool
-./agency/tools/secret tag my-secret --local-tool=./agency/tools/myclaude
+./agency/tools/secret tag my-secret --local-tool=./agency/tools/gh
 
 # Find secrets by tag
 ./agency/tools/secret list --tool=gh

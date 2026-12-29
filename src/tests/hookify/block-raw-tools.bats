@@ -74,10 +74,16 @@ setup() {
         printf '#!/bin/sh\nexit 0\n' >"$STUB/$t"
         chmod +x "$STUB/$t"
     done
+    # The hook allows everything when jq is missing, and jq is not in the system
+    # dirs everywhere (Windows, nix), so restricted PATHs get a launcher for it.
+    JQ_DIR="$(mktemp -d)"
+    printf '#!/bin/sh\nexec "%s" "$@"\n' "$(command -v jq)" >"$JQ_DIR/jq"
+    chmod +x "$JQ_DIR/jq"
 }
 
 teardown() {
     [ -n "${STUB:-}" ] && rm -rf "$STUB"
+    [ -n "${JQ_DIR:-}" ] && rm -rf "$JQ_DIR"
 }
 
 # _trim <string> — strip leading AND trailing whitespace from a scalar value.
@@ -146,8 +152,8 @@ _run_hook() {
     local json path_use="" run_dir="$REPO_ROOT"
     json="$(jq -cn --arg c "$CANARY_BODY" '{tool_input:{command:$c}}')"
     case "$CANARY_PATHMODE" in
-        stubbed)    path_use="$STUB:/usr/bin:/bin" ;;
-        bare)       path_use="/usr/bin:/bin" ;;
+        stubbed)    path_use="$STUB:$JQ_DIR:/usr/bin:/bin" ;;
+        bare)       path_use="$JQ_DIR:/usr/bin:/bin" ;;
         default|"") path_use="" ;;
         *) echo "unknown path_mode: $CANARY_PATHMODE" >&2; return 2 ;;
     esac

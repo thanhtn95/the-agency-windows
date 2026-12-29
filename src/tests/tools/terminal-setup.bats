@@ -42,6 +42,7 @@ load 'test_helper'
 # ─────────────────────────────────────────────────────────────────────────────
 
 @test "terminal-setup: auto-detects ghostty from TERM_PROGRAM" {
+    skip_on_windows "no terminal providers on Windows"
     # Create a fixture without terminal config
     local fixture="${BATS_TEST_TMPDIR}/project"
     mkdir -p "$fixture/agency/config" "$fixture/agency/tools/lib" "$fixture/tools"
@@ -71,6 +72,7 @@ EOF
 }
 
 @test "terminal-setup: fails when no provider and unknown TERM_PROGRAM" {
+    skip_on_windows "no terminal providers on Windows"
     local fixture="${BATS_TEST_TMPDIR}/project"
     mkdir -p "$fixture/agency/config" "$fixture/agency/tools/lib" "$fixture/tools"
     cp "${TOOLS_DIR}/lib/_path-resolve" "$fixture/tools/" 2>/dev/null || cp "${TOOLS_DIR}/_path-resolve" "$fixture/tools/" 2>/dev/null || true

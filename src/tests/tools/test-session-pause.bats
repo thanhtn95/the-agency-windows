@@ -500,6 +500,10 @@ line2"
     # containerized run). Skip rather than false-fail. (#42)
     [[ "$(id -u)" -eq 0 ]] && skip "chmod-based permission denial is ineffective as root"
     chmod 000 usr/testp/testa/testa-handoff.md 2>/dev/null || skip "cannot change permissions"
+    if [[ -r usr/testp/testa/testa-handoff.md ]]; then
+        chmod 644 usr/testp/testa/testa-handoff.md
+        skip "chmod does not deny access here (NTFS)"
+    fi
     run _run_pause --framing continuation --trigger archive-fail
     chmod 644 usr/testp/testa/testa-handoff.md 2>/dev/null || true
     [ "$status" -eq 1 ]

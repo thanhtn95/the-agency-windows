@@ -22,7 +22,7 @@ Security specialist focused on identifying vulnerabilities, reviewing code for s
 ## How to Spin Up
 
 ```bash
-./agency/tools/myclaude {{WORKSTREAM}} {{AGENT_NAME}}
+claude --agent {{AGENT_NAME}}
 ```
 
 ## Knowledge Base

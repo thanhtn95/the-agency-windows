@@ -264,7 +264,8 @@ teardown() {
 
 @test "project-create: --verbose and --no-launch are recognized" {
     # An existing path stops it before anything is created.
-    run_tool project-create "${BATS_TEST_TMPDIR}" --verbose --no-launch
+    mkdir -p "${BATS_TEST_TMPDIR}/taken"
+    run_tool project-create "${BATS_TEST_TMPDIR}/taken" --verbose --no-launch
     assert_failure
     assert_output_contains "already exists"
 }

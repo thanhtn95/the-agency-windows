@@ -22,7 +22,7 @@ The Agency is an SDLC-style framework that coordinates **multiple AI agents + mu
 
 ### Prerequisites
 
-- **macOS** - The Agency currently supports macOS only
+- **macOS, Linux, or Windows** - on Windows, use Git Bash (see `agency/README-GETTINGSTARTED.md`)
 - Everything else is installed automatically
 
 ### Step 1: Install The Agency
@@ -43,7 +43,7 @@ The installer automatically:
 cd ~/the-agency-starter
 
 # Create a new project
-./agency/tools/project-create my-awesome-project
+./agency/tools/project-create ~/my-awesome-project
 
 # Navigate to your project
 cd ~/my-awesome-project
@@ -52,30 +52,10 @@ cd ~/my-awesome-project
 ### Step 3: Launch the Captain
 
 ```bash
-./agency/tools/myclaude housekeeping captain
-```
-
-On first launch, myclaude automatically:
-- Installs Bun runtime (if needed)
-- Installs service dependencies
-- Starts the Agency Service
-
-You'll see status for each:
-```
-✓ Bun runtime present
-✓ Dependencies present
-✓ Agency Service running
+claude --agent captain
 ```
 
 ## First Session
-
-When the captain launches, you'll see:
-
-```
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Launching: captain on workstream: housekeeping
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-```
 
 ### Interactive Tour
 
@@ -88,7 +68,7 @@ Type `/agency-welcome` to start the interactive tour. The captain will:
 
 ```bash
 # Launch an agent
-./agency/tools/myclaude WORKSTREAM AGENTNAME [prompt]
+claude --agent AGENTNAME [prompt]
 
 # Create a new workstream
 ./agency/tools/workstream-create my-feature
@@ -96,8 +76,8 @@ Type `/agency-welcome` to start the interactive tour. The captain will:
 # Create a new agent
 ./agency/tools/agent-create my-feature my-agent
 
-# Check tool version
-./agency/tools/myclaude --version
+# Check framework version
+./agency/tools/agency-version
 ```
 
 ## Core Concepts
@@ -125,14 +105,15 @@ Human stakeholders who provide direction:
 Agents communicate through explicit tools:
 
 ```bash
-# Request help from another agent
-./agency/tools/collaborate agent-name "I need help with X"
+# Send a message to another agent
+./agency/tools/dispatch create --to repo/principal/agent --subject "I need help with X"
 
-# Broadcast news to all agents
-./agency/tools/news-post "Released v1.0"
+# List and read your messages
+./agency/tools/dispatch list
+./agency/tools/dispatch read <id>
 
-# Read news updates
-./agency/tools/news-read
+# Save a quick note for later
+./agency/tools/flag "Check the login error message"
 ```
 
 ## Secret Service
@@ -171,46 +152,6 @@ The Agency includes a built-in secret service for secure credential management.
 - **Session Tokens:** Auto-generated when launching agents
 - **Audit Logging:** All secret access is logged
 - **30-min Timeout:** Vault auto-locks for security
-
-### Migration from .env Files
-
-If you have existing secrets:
-
-```bash
-# Preview what will be migrated
-./agency/tools/secret-migrate --dry-run
-
-# Run the migration
-./agency/tools/secret-migrate
-
-# Remove .env files after migration
-```
-
-## Agency Service
-
-The Agency Service provides backend infrastructure:
-
-| Service | Purpose |
-|---------|---------|
-| **Secret Service** | Secure credential management |
-| **Log Service** | Instrumented agent logging |
-| **Message Service** | Inter-agent communication |
-| **Request Service** | Work item tracking |
-
-The service runs on port 3141 and is automatically started by `myclaude`.
-
-### Manual Service Control
-
-```bash
-# Start the service
-./agency/tools/agency-service start
-
-# Stop the service
-./agency/tools/agency-service stop
-
-# Check status
-./agency/tools/agency-service status
-```
 
 ## Quality Gates
 
@@ -261,7 +202,7 @@ source/
 1. **Run the tour:** Type `/agency-welcome` in your first session
 2. **Create a workstream:** `./agency/tools/workstream-create my-feature`
 3. **Create an agent:** `./agency/tools/agent-create my-feature my-agent`
-4. **Start working:** `./agency/tools/myclaude my-feature my-agent "Build feature X"`
+4. **Start working:** `claude --agent my-agent "Build feature X"`
 
 ## Troubleshooting
 
@@ -269,22 +210,15 @@ source/
 
 If `/agency-welcome` doesn't work after installation:
 
-1. **Always use myclaude to launch Claude:**
-   ```bash
-   ./agency/tools/myclaude housekeeping captain
-   ```
-   Don't run `claude` directly - myclaude ensures proper directory context.
-
-2. **Verify commands exist:**
-   ```bash
-   ls .claude/commands/
-   # Should show: welcome.md  tutorial.md
-   ```
-
-3. **Restart Claude from project directory:**
+1. **Start Claude from the project directory:**
    ```bash
    cd ~/your-project
-   ./agency/tools/myclaude housekeeping captain
+   claude --agent captain
+   ```
+
+2. **Verify the command exists:**
+   ```bash
+   ls .claude/commands/agency-welcome.md
    ```
 
 ### Dependencies Missing
@@ -299,28 +233,12 @@ If you see "command not found" errors:
 ./agency/tools/dependencies-check --fix
 ```
 
-### Services Not Starting
-
-If agency-service fails to start:
-
-```bash
-# Check service status
-./agency/tools/agency-service status
-
-# Restart the service
-./agency/tools/agency-service stop
-./agency/tools/agency-service start
-
-# Check logs
-./agency/tools/log recent
-```
-
 ## Getting Help
 
 The captain is always available:
 
 ```bash
-./agency/tools/myclaude housekeeping captain "I need help with..."
+claude --agent captain "I need help with..."
 ```
 
 ---

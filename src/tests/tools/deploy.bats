@@ -223,6 +223,7 @@ YAML
     cd "$TEST_REPO"
     _write_yaml "broken"
     echo '#!/bin/bash' > agency/tools/deploy-broken
+    [[ ! -x agency/tools/deploy-broken ]] || skip "every script is executable here (NTFS)"
     run ./agency/tools/deploy
     [ "$status" -eq 1 ]
     [[ "$output" == *"broken"* ]]
