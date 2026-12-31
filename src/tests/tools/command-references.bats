@@ -42,6 +42,18 @@ load 'test_helper'
     [ -z "$hidden" ]
 }
 
+@test "skills: every dispatch type they send is one dispatch accepts" {
+    local types bad
+    types=$(sed -n 's/^VALID_TYPES="\(.*\)"/\1/p' agency/tools/dispatch)
+    [ -n "$types" ]
+    bad=$(grep -rhoE '^[[:space:]]*--type [a-z][a-z-]+ \\$' .claude/skills/iteration-complete .claude/skills/phase-complete \
+        .claude/skills/pr-submit | awk '{print $2}' | sort -u | while read -r t; do
+        [[ " $types " == *" $t "* ]] || echo "$t"
+    done)
+    echo "bad: $bad"
+    [ -z "$bad" ]
+}
+
 @test "docs: every slash command they name exists" {
     local missing="" name file
     # Built into Claude Code

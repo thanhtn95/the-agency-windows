@@ -82,6 +82,8 @@ Tell the captain what you want to build. It does not write the app itself: it cr
 agency\tools\agent-launch agent-name
 ```
 
+To show TheAgency to other people, run `demo\demo.cmd`. The speaker notes are in [demo/DEMO.md](demo/DEMO.md).
+
 ### Update a project later
 
 From inside your project (sign in with `gh auth login` first if this repo is private):

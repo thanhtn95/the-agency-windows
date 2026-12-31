@@ -129,7 +129,7 @@ Emit:
 ```
 bash $CLAUDE_PROJECT_DIR/agency/tools/dispatch create \
   --to {repo}/{principal}/captain \
-  --type iteration-complete \
+  --type dispatch \
   --subject "Iteration {ITERATION_SLUG} complete on {BRANCH}" \
   --body "<yaml body — see below>"
 ```

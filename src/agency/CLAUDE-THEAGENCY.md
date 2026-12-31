@@ -45,6 +45,25 @@ When the principal asks for something to be built, work out which agents it need
 
 A dispatch waits until its agent is running, so if that agent's window may be closed, offer to start it. Coordination artifacts (handoffs, dispatches, workstream documents, `agency/` and `.claude/` configuration) are the captain's own work. If a step of the handover fails, report it; do not write the code yourself instead. Only an explicit instruction from the principal that the captain should write the code changes this.
 
+## Who Asks the Principal
+
+**Only the captain asks the principal.** An agent in a worktree brings its questions to the captain, so the principal has one window to answer in.
+
+**Agents:**
+
+1. Decide what your handoff, the plan and the project rules already settle. Do not ask about it.
+2. For anything else you need a decision or an approval for, **ask before you try it**, and not in your own window. That includes every download or install your handoff does not already approve (`npm install`, Gradle, a Docker image; a handoff that only names a library to use has not approved downloading it), unclear or changed scope, a cost, and anything hard to undo. Send it to the captain: `./agency/tools/dispatch create --to {repo}/{principal}/captain --type escalation --subject "Question: <short>" --body "<what you need and why, the options, what you recommend, what is waiting for it>"`. Put related questions in one message.
+3. Keep `/monitor-dispatches` on, so the answer reaches you. Meanwhile do the work that does not depend on it, and do not do the thing you asked about.
+4. A captain's reply that quotes the principal is the principal's decision. It covers what it says and nothing more.
+
+**Captain:**
+
+1. Keep `/monitor-dispatches` on while agents are running.
+2. Answer from what the principal already decided. For a new decision or any approval, ask the principal, saying which agent needs it, what exactly, and why.
+3. Send the answer with `./agency/tools/dispatch reply <id> "<answer>"`, quoting the principal's words. **Never approve on their behalf, and never report an approval they did not give.**
+
+When the principal writes in an agent's window, the agent answers there. Claude Code's own permission prompts also stay in the window of the agent that triggered them; never try to get around one. If one is refused and you cannot continue, send the captain an `escalation` instead of ending with a question in your own window.
+
 ## Key Skills
 
 | Skill | Purpose |

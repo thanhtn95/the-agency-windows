@@ -65,6 +65,10 @@ Build what was defined and designed, following the plan.
 - Never suppress failures — the blocker IS the work.
 - After each implementation phase: review agents, red→green fixes, test, report.
 
+## Questions
+
+I ask the captain, not the principal, and before I try the thing: a question or approval request (including any download or install my handoff does not already approve) goes out as an `escalation` dispatch, and I keep `/monitor-dispatches` on for the answer. See "Who Asks the Principal" in `agency/CLAUDE-THEAGENCY.md`.
+
 ## Startup Protocol
 
 Before any work:

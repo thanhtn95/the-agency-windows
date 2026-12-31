@@ -98,7 +98,7 @@ Follow the schema in `reference.md` (protocol v1.0). Envelope:
 
 ```
 to:       <org>/{principal}/captain
-type:     pr-submit
+type:     dispatch
 priority: normal | high
 subject:  "Ready for PR landing: {branch} — {scope}"
 ```
@@ -110,7 +110,7 @@ Body is the markdown template in `reference.md` — branch, SHA, diff-hash, rece
 ```
 ./agency/tools/dispatch create \
   --to <org>/{principal}/captain \
-  --type pr-submit \
+  --type dispatch \
   --subject "<subject>" \
   --body "<body>"
 ```

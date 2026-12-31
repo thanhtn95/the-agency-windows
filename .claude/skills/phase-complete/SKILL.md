@@ -147,7 +147,7 @@ Emit:
 ```
 bash $CLAUDE_PROJECT_DIR/agency/tools/dispatch create \
   --to {repo}/{principal}/captain \
-  --type phase-complete \
+  --type dispatch \
   --subject "Phase {PHASE_SLUG} complete on {BRANCH}" \
   --body "<yaml body>"
 ```

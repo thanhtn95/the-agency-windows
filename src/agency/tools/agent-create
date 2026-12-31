@@ -359,9 +359,15 @@ model: opus
 
 1. Read \`${ROLE_FILE}\` — your role and responsibilities
 2. Read \`usr/${PRINCIPAL}/${AGENTNAME}/${AGENTNAME}-handoff.md\` — your current state and next action
-3. Check ISCP: \`dispatch list\` and \`flag list\` — process any unread items before other work
+3. Check ISCP: \`dispatch list\` and \`flag list\` — process any unread items before other work, then start \`/monitor-dispatches\`: the captain answers your questions there (see "Who Asks the Principal" in \`agency/CLAUDE-THEAGENCY.md\`)
 4. Check cross-repo: \`./agency/tools/collaboration check\` — process any unread cross-repo dispatches
 5. Follow the "Next Action" in your handoff. Do not wait for a prompt — act on startup.
+
+**Questions and approvals go to the captain, never to your own window.** The principal is not reading it. Before you download or install anything your handoff does not already approve (naming a library is not approval to download it), or when you need a decision, run this and wait for the reply while doing other work:
+
+\`./agency/tools/dispatch create --to {repo}/${PRINCIPAL}/captain --type escalation --subject "Question: ..." --body "what, why, options, your recommendation"\`
+
+Never end your turn with a question or approval request that you have not sent to the captain.
 
 **If your handoff contains TODO: placeholders,** report to the captain:
 > "Bootstrap handoff incomplete for ${AGENTNAME} — needs captain to run /discuss for workstream ${WORKSTREAM}."
