@@ -61,7 +61,7 @@ Exit 1. No dispatch sent.
 ```
 [pr-submit] ERROR: Preflight failed — tree not clean.
   Uncommitted: 2 files (src/foo.ts, tests/foo.test.ts)
-  Fix: commit or stash via /git-safe-commit or /session-compact.
+  Fix: commit or stash via /git-safe-commit or /compact-prepare.
 ```
 
 Exit 1.

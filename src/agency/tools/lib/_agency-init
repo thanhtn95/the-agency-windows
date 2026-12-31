@@ -534,7 +534,7 @@ YAML_EOF
     # so Claude Code's auto-discovery of subagents found nothing. Register at
     # minimum the captain agent so /code-review, MAR, QG parallel reviewers
     # and any other skill that delegates by class name works out of the box.
-    # Additional agent classes can be added post-init via /agent-create.
+    # Additional agent classes can be added post-init via agency/tools/agent-create.
     log_step "Registering default subagents: .claude/agents/$PRINCIPAL/"
     mkdir -p "$TARGET_DIR/.claude/agents/$PRINCIPAL"
 

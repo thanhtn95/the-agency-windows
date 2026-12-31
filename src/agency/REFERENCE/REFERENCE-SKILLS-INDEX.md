@@ -112,7 +112,7 @@ These are the highest-priority refactors. Their behavior is destructive or capta
 
 ### Tier 2 — path-scoped agent skills
 
-Add `paths:` scoping to worktree-only skills.
+Do not use `paths:` for this: it matches edited files, not the current directory, and hides the skill (see REFERENCE-SKILL-CONVENTIONS.md). Check the location in the skill's preconditions.
 
 - [ ] `session-resume` (worktree-only)
 - [ ] `handoff` (worktree-authored)

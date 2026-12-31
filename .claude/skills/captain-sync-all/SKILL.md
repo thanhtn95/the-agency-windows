@@ -6,7 +6,7 @@ when_to_use: |
   Captain on master in main checkout, NEVER from a worktree. Invoke after ANY of these triggers:
     - PR merge (called automatically as Step 5 of /pr-captain-post-merge)
     - Agent /iteration-complete, /phase-complete, /plan-complete in any worktree
-    - Agent /seed, /define, /design, /plan completion in any worktree
+    - Agent /define, /design, seed or plan completion in any worktree
     - Start of a captain session, to catch overnight drift
   Not auto-invoked — captain types it. See CLAUDE-CAPTAIN.md "Standing Duty — Worktree Integration Rhythm".
 argument-hint: "(no args)"
@@ -39,10 +39,10 @@ Captain runs `/captain-sync-all` after **any** of these events:
 | `/iteration-complete` | worktree agent | Integrate committed iteration work |
 | `/phase-complete` | worktree agent | Integrate principal-approved phase commit |
 | `/plan-complete` | worktree agent | Integrate plan-level milestone |
-| `/seed` completion | worktree agent | Share seed artifact with fleet |
+| Seed completion | worktree agent | Share seed artifact with fleet |
 | `/define` completion | worktree agent | Share PVR with fleet |
 | `/design` completion | worktree agent | Share A&D with fleet |
-| `/plan` completion | worktree agent | Share plan with fleet |
+| Plan completion | worktree agent | Share plan with fleet |
 | Session start | captain | Catch overnight drift before other work |
 
 Two critical distinctions, mirrored in CLAUDE-CAPTAIN.md "Standing Duty":

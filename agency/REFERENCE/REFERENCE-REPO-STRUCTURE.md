@@ -99,7 +99,7 @@ Agent registrations (`.claude/agents/{P}/{A}.md`) import both via `@` directives
 @agency/workstreams/{W}/CLAUDE-{W}.md
 ```
 
-`/workstream-create` scaffolds the workstream CLAUDE.md. `/agent-create` (via `workstream-create`) scaffolds the agent CLAUDE.md. Both are part of the standard creation workflow.
+`/workstream-create` scaffolds the workstream CLAUDE.md. `./agency/tools/agent-create` (via `workstream-create`) scaffolds the agent CLAUDE.md. Both are part of the standard creation workflow.
 
 - **One plan per project.** Date stamp bumps only on a new day. Same file all day.
 - **No nesting** — `usr/{{principal}}/folio/`, not `usr/{{principal}}/docs/projects/folio/`.

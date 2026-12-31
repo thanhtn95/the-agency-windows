@@ -31,3 +31,29 @@ load 'test_helper'
     echo "missing:$missing"
     [ -z "$missing" ]
 }
+
+@test "skills: none is hidden by a paths: filter" {
+    # Claude matches paths: with the files being worked on, not with the current
+    # folder. '.claude/worktrees/**' made /iteration-complete, /phase-complete and
+    # /pr-submit fail as unknown skills everywhere.
+    local hidden
+    hidden=$(grep -lE '^paths:[[:space:]]*$' .claude/skills/*/SKILL.md || true)
+    echo "hidden: $hidden"
+    [ -z "$hidden" ]
+}
+
+@test "docs: every slash command they name exists" {
+    local missing="" name file
+    # Built into Claude Code
+    local builtin=" compact exit loop clear feedback resume rename batch plugin mcp skill-creator "
+    for file in CLAUDE.md agency/CLAUDE-*.md agency/templates/CLAUDE-*.md agency/templates/principal*/* \
+        agency/hookify/*.md agency/hooks/*.sh agency/README/*.md agency/agents/*/agent.md .claude/skills/*/SKILL.md; do
+        [ -f "$file" ] || continue
+        for name in $(grep -oE '`/[a-z][a-z0-9-]*[` ]' "$file" | tr -d '`/ ' | sort -u); do
+            [[ "$builtin" == *" $name "* ]] && continue
+            [ -d ".claude/skills/$name" ] || [ -f ".claude/commands/$name.md" ] || missing="$missing $file:/$name"
+        done
+    done
+    echo "missing:$missing"
+    [ -z "$missing" ]
+}

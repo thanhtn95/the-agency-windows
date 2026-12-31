@@ -103,7 +103,7 @@ Four skills, complete end-to-end.
 Agent:
 ```
 /pr-prep "<agent-scope>"
-/git-push <branch>
+./agency/tools/git-push <branch>
 /pr-submit --scope "<one-liner>"
 ```
 

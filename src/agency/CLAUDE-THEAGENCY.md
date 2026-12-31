@@ -56,7 +56,7 @@ A dispatch waits until its agent is running, so if that agent's window may be cl
 | `/release` | Quality-check, commit, push, create PR, and cut a release in one flow |
 | `/handoff` | Session context — archive, write, verify |
 | `/session-resume` | Full startup — sync, handoff, dispatches (runs session-preflight at end) |
-| `/session-compact` | Mid-session context refresh — commit, write handoff, then compact |
+| `/compact-prepare` | Mid-session context refresh — commit, write handoff, then compact |
 | `/session-end` | Clean teardown — handoff, dirty-state warning |
 | `/dispatch` | ISCP dispatch lifecycle |
 | `/discuss` | 1B1 protocol for multi-item discussions |

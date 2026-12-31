@@ -198,18 +198,14 @@ _registry_unlock() {
 
 # ── Determine scoping based on actor ─────────────────────────────────────────
 
-PATHS_LINE=""
 DISABLE_MODEL_INVOCATION="false"
 case "$ACTOR" in
   agent)
-    PATHS_LINE='  - .claude/worktrees/**'
     ;;
   captain)
-    PATHS_LINE='  []'
     DISABLE_MODEL_INVOCATION="true"
     ;;
   both|subagent)
-    PATHS_LINE='  []'
     ;;
 esac
 
@@ -233,8 +229,7 @@ description: "$DESC_YAML"
 agency-skill-version: 2
 when_to_use: "TODO: explicit trigger phrases + anti-trigger phrases. NEVER-from-X statements as needed."
 argument-hint: "TODO: <arg1> <arg2> [--flag value]"
-paths:
-$PATHS_LINE
+paths: []
 disable-model-invocation: $DISABLE_MODEL_INVOCATION
 required_reading:
   - claude/REFERENCE-SKILL-AUTHORING.md

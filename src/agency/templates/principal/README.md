@@ -42,7 +42,7 @@ The `config/` directory holds application-specific settings:
 
 ## Getting Started
 
-1. Review the captain's welcome: `/welcome`
+1. Review the captain's welcome: `/agency-welcome`
 2. Create your first request
 3. Work with agents on your workstreams
 

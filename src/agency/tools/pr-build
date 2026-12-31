@@ -13,7 +13,7 @@
 # Scope filtering is implicit: the worktree branch IS the scope. No pr-scopes.json
 # needed for workstream PRs.
 #
-# Enforcement Triangle: Tool (this) / Skill (/pr-prep, /ship) / Hookify (block-raw-git-merge-master)
+# Enforcement Triangle: Tool (this) / Skill (/pr-prep, /release) / Hookify (block-raw-git-merge-master)
 #
 # Written: 2026-04-09 during captain session — Day 6, no-squash PR workflow
 # Updated: 2026-04-11 — MAR review fixes (main/master detection, input validation,

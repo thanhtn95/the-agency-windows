@@ -4,8 +4,7 @@ description: Run the quality gate after completing an iteration — review, fix,
 agency-skill-version: 2
 when_to_use: After completing an iteration of work inside a phase. For phase boundaries use /phase-complete. For final plan delivery use /plan-complete. For pre-PR gating of accumulated work use /pr-prep.
 argument-hint: "<phase.iter>: <description> [--base <ref>]"
-paths:
-  - .claude/worktrees/**
+paths: []
 required_reading:
   - agency/REFERENCE/REFERENCE-QUALITY-GATE.md
   - agency/REFERENCE/REFERENCE-RECEIPT-INFRASTRUCTURE.md

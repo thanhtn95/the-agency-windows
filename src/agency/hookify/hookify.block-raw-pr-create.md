@@ -6,10 +6,10 @@ pattern: 'gh pr create'
 action: block
 ---
 
-BLOCKED: Raw `gh pr create` is not allowed. Use `/ship` or `./agency/tools/pr-create` instead.
+BLOCKED: Raw `gh pr create` is not allowed. Use `/release` or `./agency/tools/pr-create` instead.
 
-Every PR requires a Quality Gate Report (QGR). The tools check for a QGR receipt before allowing PR creation. Run `/pr-prep` first, then `/ship`.
+Every PR requires a Quality Gate Report (QGR). The tools check for a QGR receipt before allowing PR creation. Run `/pr-prep` first, then `/release`.
 
-Flow: /pr-prep (runs QG → produces QGR) → /ship (creates PR with QGR proof)
+Flow: /pr-prep (runs QG → produces QGR) → /release (creates PR with QGR proof)
 
 OFFENDERS WILL BE FED TO THE — CUTE — ATTACK KITTENS!

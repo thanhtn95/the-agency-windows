@@ -34,7 +34,7 @@ Everything you own is rooted at `usr/thanhtn/`:
 | `/monitor-dispatches` | Session start — event-driven dispatch watching |
 | `/handoff` | Capture session state via the handoff tool (never write the file by hand) |
 | `/session-end` | Session teardown — handoff + dirty-state check |
-| `/session-compact` | Mid-session context refresh |
+| `/compact-prepare` | Mid-session context refresh |
 | `/iteration-complete` | Commit at iteration boundary (auto-approve QG) |
 | `/phase-complete` | Commit at phase boundary (principal approval required) |
 | `/git-safe-commit` | All ad-hoc commits — never raw `git commit` |

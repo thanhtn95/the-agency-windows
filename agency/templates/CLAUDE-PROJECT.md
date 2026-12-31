@@ -38,7 +38,7 @@
 
 ## Agent Classes
 
-Default agent classes available via `/agent-create` and Claude Code subagent auto-discovery (`.claude/agents/{{PRINCIPAL}}/`):
+Default agent classes available via `./agency/tools/agent-create` and Claude Code subagent auto-discovery (`.claude/agents/{{PRINCIPAL}}/`):
 
 - **captain** — coordination, dispatch routing, quality gates, PR lifecycle
 

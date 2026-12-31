@@ -56,7 +56,7 @@ Validating against pristine `origin/<default>` is also strictly more correct tha
 
 ## Why this exists
 
-Per the-agency#296 — one captain, one writer, one serialization point. Pre-v2 distributed PR ownership produced version-bump races (two agents bump `agency_version` concurrently), receipt-hash races (a captain coord commit lands between an agent's `/pr-prep` and its `/pr-create`), and one-line PR bodies that fleet reviewers could not triage.
+Per the-agency#296 — one captain, one writer, one serialization point. Pre-v2 distributed PR ownership produced version-bump races (two agents bump `agency_version` concurrently), receipt-hash races (a captain coord commit lands between an agent's `/pr-prep` and its `pr-create`), and one-line PR bodies that fleet reviewers could not triage.
 
 ## Required reading
 

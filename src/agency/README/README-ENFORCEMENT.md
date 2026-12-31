@@ -34,7 +34,7 @@ When building a new capability: build the tool, wrap it in a skill, block the ra
 
 | Capability | Tool | Skill | Hookify Rule |
 |------------|------|-------|--------------|
-| Safe git commits | `git-safe` / `git-captain` | `/git-safe`, `/git-captain`, `/git-safe-commit` | `block-git-safe-commit` (blocks raw `git commit`) |
+| Safe git commits | `git-safe` / `git-captain` | `/git-safe-commit` | `block-git-safe-commit` (blocks raw `git commit`) |
 | Safe file copy | `cp-safe` | *(called directly)* | `block-raw-cp` (blocks raw `cp`) |
 | PR creation | `pr-create` | `/release` | `block-raw-pr-create` (blocks raw `gh pr create`) |
 

@@ -71,8 +71,7 @@ description: What it does + front-loaded key use case. First 1,536 chars used by
 agency-skill-version: 2
 when_to_use: Explicit trigger phrases + anti-trigger phrases. "NEVER from X" statements as needed.
 argument-hint: "<arg1> <arg2> [--flag value]"
-paths:                               # Auto-scoping. Empty list for captain-on-master-only skills.
-  - .claude/worktrees/**
+paths: []                            # Always empty for shipped skills. See REFERENCE-SKILL-CONVENTIONS.md §5.
 disable-model-invocation: false      # true for destructive captain-only skills
 allowed-tools: ...                   # See §3 below. Called out explicitly.
 required_reading:                    # Framework reference docs this skill needs.
@@ -250,7 +249,7 @@ Our `skill-create` and `skill-audit` layer AGENCY-SPECIFIC concerns (registry dr
 7. **Register** — add row to `claude/REFERENCE-SKILLS-INDEX.md`.
 8. **Verify** — run `skill-audit <name>`. Must pass before commit.
 9. **Dogfood** — invoke the skill for the case it's designed for; iterate.
-10. **Commit + PR** — via `/git-safe-commit` + `/pr-submit` (if using new PR lifecycle) or `/pr-prep` + `/pr-create`.
+10. **Commit + PR** — via `/git-safe-commit` + `/pr-submit` (if using new PR lifecycle) or `/pr-prep` + `/release`.
 11. **Upstream** — after merge, run `/upstream-port` to port to the-agency if framework-level.
 
 ## Workflow — upgrading a v1 skill to v2
@@ -273,7 +272,7 @@ Our `skill-create` and `skill-audit` layer AGENCY-SPECIFIC concerns (registry dr
 
 - Built clean under the v2 spec
 - Full bundle structure
-- Showcases `paths:` scoping (agent worktree-only vs captain main-checkout-only)
+- Showcases runtime scoping: each skill checks where it runs (agent worktree vs main checkout) and refuses elsewhere
 - Showcases `disable-model-invocation: true` on the destructive captain-only skill
 - Showcases noun-actor-verb naming (`pr-captain-land`)
 - Committed via `030123b3` → `86c34e2e` → `df222b29`

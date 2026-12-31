@@ -2,10 +2,9 @@
 name: pr-submit
 description: Agent-side signal to captain that your branch is ready for PR landing. Runs preconditions (clean tree, pushed, matching QGR receipt) then dispatches captain with a structured payload. Captain's /pr-captain-land picks it up. Replaces the distributed "agent creates PR" model with a captain-owned PR lifecycle (the-agency#296).
 agency-skill-version: 2
-when_to_use: Agent in a worktree after /pr-prep succeeds and branch is pushed to origin. Replaces manual /pr-create invocation by agents. NEVER from master or main checkout — that's captain's /pr-captain-land.
+when_to_use: Agent in a worktree after /pr-prep succeeds and branch is pushed to origin. Replaces running pr-create by agents. NEVER from master or main checkout — that's captain's /pr-captain-land.
 argument-hint: "--scope \"one-line PR summary\" [--priority normal|high]"
-paths:
-  - .claude/worktrees/**
+paths: []
 required_reading:
   - agency/REFERENCE/REFERENCE-CODE-REVIEW-LIFECYCLE.md
   - agency/REFERENCE/REFERENCE-RECEIPT-INFRASTRUCTURE.md
@@ -139,7 +138,7 @@ Agent stands by to respond to review comments via `/pr-respond` if any come. On 
 
 ## What this does NOT do
 
-- **Does not create the PR.** That's captain's `/pr-captain-land`. Agent must not run `gh pr create` or `/pr-create` after this.
+- **Does not create the PR.** That's captain's `/pr-captain-land`. Agent must not run `gh pr create` or `./agency/tools/pr-create` after this.
 - **Does not bump `agency_version`.** Captain is the single writer.
 - **Does not merge anything.** Agent has no write access to master.
 - **Does not modify the branch.** The branch stays exactly as `/pr-prep` left it.

@@ -18,9 +18,25 @@ TheAgency is a convention-over-configuration system for running multiple Claude 
 
 ## Windows
 
-This copy (based on TheAgency 46.50) runs natively on Windows, from **Command Prompt** or Git Bash. Either way you need [Git for Windows](https://git-scm.com/download/win), because the tools run in the bash that comes with it. The original project does not include these changes, so install **from this repo**, not with the `curl` command further down. That one downloads the original.
+This copy (based on TheAgency 46.50) runs natively on Windows. The original project does not include these changes, so install **from this repo**, not with the `curl` command further down. That one downloads the original.
 
-**1. Get it and set up your PC** (once, from Command Prompt):
+All commands below are for **Command Prompt**: press the Windows key, type `cmd`, press Enter.
+
+### Before you start
+
+Install these two, then open a **new** Command Prompt window:
+
+1. [Git for Windows](https://git-scm.com/download/win). The tools run in the bash that comes with it, so you need it even if you never open Git Bash.
+2. [Claude Code](https://code.claude.com/docs/en/setup).
+
+Check that both answer with a version:
+
+```bat
+git --version
+claude --version
+```
+
+### 1. Get it and set up your PC (once)
 
 ```bat
 git clone -c core.longpaths=true https://github.com/thanhtn95/the-agency-windows.git
@@ -28,34 +44,47 @@ cd the-agency-windows
 agency\tools\platform-setup
 ```
 
-In Git Bash, write `./agency/tools/platform-setup` instead, and the same for the commands below. In PowerShell, add `.cmd`: `.\agency\tools\platform-setup.cmd`.
+- If this repo is private, GitHub asks you to sign in, and your account needs access to it.
+- Keep `-c core.longpaths=true`: some file names here are longer than Windows allows by default, and the clone can fail without it.
+- `platform-setup` installs Python 3.13+, jq, SQLite and the GitHub CLI with `winget` if they are missing. Do not skip it: without `jq`, the safety hooks silently allow everything.
+- Afterwards, close Command Prompt and Claude Code and open them again, so they find the new programs.
 
-Keep `-c core.longpaths=true`: some file names here are longer than Windows allows by default, and the clone can fail without it.
+### 2. Start a project
 
-`platform-setup` installs Python 3.13+, jq, SQLite and the GitHub CLI with `winget` if they are missing. Restart Claude Code afterwards. Do not skip this step: without `jq`, the safety hooks silently allow everything.
+Run **one** of these from the `the-agency-windows` folder.
 
-**2. Start a project** (run from the `the-agency-windows` folder):
+A new project:
 
 ```bat
-rem A new project:
 agency\tools\project-create ..\my-app --no-launch
+```
 
-rem Or add TheAgency to a git repo you already have (replace your-name; the tool rejects it as is):
+Or add TheAgency to a git repo you already have (replace `your-name`; the tool rejects it as is):
+
+```bat
 agency\tools\agency init ..\my-existing-repo --principal your-name --project my-project
 ```
 
 Names use lowercase letters, numbers, hyphens and underscores, up to 32 characters.
 
-**3. Start the captain:**
+### 3. Start the captain
+
+Go **into your project folder** first. The skills only exist there:
 
 ```bat
 cd ..\my-app
 claude --agent captain
 ```
 
-Tell the captain what you want to build. It does not write the app itself: it creates an agent for that and gives you a command to run in a second terminal.
+Tell the captain what you want to build. It does not write the app itself: it creates the agents the work needs and asks before starting them. Each agent opens in its own window. To start one yourself, from the project folder:
 
-**Update a project later** (run from inside your project; sign in with `gh auth login` first if this repo is private):
+```bat
+agency\tools\agent-launch agent-name
+```
+
+### Update a project later
+
+From inside your project (sign in with `gh auth login` first if this repo is private):
 
 ```bat
 rem Preview, then apply:
@@ -63,24 +92,40 @@ agency\tools\agency update --from-github --dry-run
 agency\tools\agency update --from-github
 ```
 
-If the project has no `agency\tools\agency.cmd` yet, run its first update from Git Bash: `./agency/tools/agency update --from-github`.
+If the project is older and has no `agency\tools\agency.cmd`, do its first update from the `the-agency-windows` folder instead:
 
-This downloads the latest version of this repo. If your project has no `agency/tools/lib/_agency-source` file, its updater is older and still downloads the original TheAgency. In that case, pull this repo and do the first update from the `the-agency-windows` folder instead, in Git Bash:
-
-```bash
-AGENCY_SOURCE="$PWD" ./agency/tools/agency update ../my-app
+```bat
+git pull
+set "AGENCY_SOURCE=%CD%"
+agency\tools\agency update ..\my-app
 ```
 
-**Good to know**
+After an update, run `/worktree-sync` in each agent's window and restart Claude Code.
+
+### If something goes wrong
+
+| Message | What to do |
+|---------|------------|
+| Claude says a skill does not exist | Start `claude` inside your project folder, not the folder above it. If the project was made before 2026-12-31, update it (see above). |
+| `'claude' is not recognized` or `'git' is not recognized` | Install it (see "Before you start"), then open a new Command Prompt. |
+| `The system cannot find the path specified` | You are in the wrong folder. Go to `the-agency-windows`, or to your project for `agent-launch` and updates. |
+| `Filename too long` while cloning | Clone again with `-c core.longpaths=true`. |
+
+### Other terminals
+
+- **PowerShell:** start with `.\` and add `.cmd`, for example `.\agency\tools\platform-setup.cmd`.
+- **Git Bash:** use forward slashes, for example `./agency/tools/platform-setup`.
+
+### Good to know
 
 - Commands start more slowly on Windows than on macOS or Linux, so some tools take a few seconds.
 - The `/sandbox-*` skills need Developer Mode: Settings > System > For developers.
 - Not available on Windows: Ghostty tab colors and the macOS/iPad apps.
 - The Windows changes have not been tested on macOS or Linux.
 
-**Running the tests**
+### Running the tests
 
-You need [`bats`](https://github.com/bats-core/bats-core), `zip`, `pnpm` 9.15.0 and PyYAML. Use a separate clone, because some tests delete folders in the repo they run in:
+Run these in Git Bash. You need [`bats`](https://github.com/bats-core/bats-core), `zip`, `pnpm` 9.15.0 and PyYAML. Use a separate clone, because some tests delete folders in the repo they run in:
 
 ```bash
 git clone -c core.longpaths=true https://github.com/thanhtn95/the-agency-windows.git agency-test

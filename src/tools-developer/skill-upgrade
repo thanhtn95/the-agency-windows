@@ -235,7 +235,7 @@ if "when_to_use" not in fm:
 if "argument-hint" not in fm:
     fm["argument-hint"] = "TODO: <arg1> [--flag value]"; changed = True
 if "paths" not in fm:
-    fm["paths"] = ["TODO: .claude/worktrees/** (agent) or [] (captain/subagent)"]; changed = True
+    fm["paths"] = []; changed = True
 if "required_reading" not in fm:
     fm["required_reading"] = ["claude/REFERENCE-SKILL-AUTHORING.md"]; changed = True
 

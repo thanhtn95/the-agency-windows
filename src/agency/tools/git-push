@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What Problem: Raw git push is blocked by hookify. /sync and /ship need
+# What Problem: Raw git push is blocked by hookify. /sync and /release need
 # a tool to push through. This is the controlled push path — the only
 # way to push to origin. Will be subsumed by git-captain when it lands.
 #

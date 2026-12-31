@@ -24,7 +24,7 @@ All seven fields above are **required** and enforced:
 
 - **`argument-hint`** cannot be empty. If the skill takes no arguments, use the literal string `"(no args)"` — this was established as the convention after `sandbox-list`/`sandbox-status` migrations surfaced the audit gap (2026-04-20).
 - **`required_reading`** cannot be `[]`. Every skill must declare at least one REFERENCE-*.md dependency so ref-injector has context to load. If truly no REFERENCE doc applies, the closest-fit candidate is `claude/REFERENCE-REPO-STRUCTURE.md` (covers the framework layout).
-- **`paths`** MAY be `[]` (the default — unscoped, universally discoverable). Non-empty `paths:` triggers the F12 paths-vs-body consistency check (see §6).
+- **`paths`** MUST be `[]` in shipped skills (unscoped, universally discoverable). See "`paths:` semantics" below.
 
 ### Optional: `deprecation-alias: true`
 
@@ -48,11 +48,13 @@ If a specific skill genuinely should never be auto-invocable by ANY model contex
 
 ### `paths:` semantics and the agency#347 trap
 
-`paths:` is a scope filter for `/` autocomplete. A non-empty list like `paths: - .claude/worktrees/**` hides the skill from autocomplete when the current working directory does NOT match.
+`paths:` matches the **files being worked on**, relative to the project root. It does not match the current directory. A skill with a non-empty list does not exist for Claude until a matching file is touched: `/name` fails.
+
+`paths: - .claude/worktrees/**` therefore hides a skill everywhere, including inside a worktree, where the project root is the worktree itself. `/iteration-complete`, `/phase-complete` and `/pr-submit` were unavailable for this reason. To limit where a skill runs, check it in the skill's preconditions.
 
 **The trap (agency#347, monofolk 2026-04-19):** if the skill BODY claims cross-context support (e.g., "works on master", "any branch", "silently skips on X") but `paths:` restricts discoverability, the skill works when invoked but cannot be discovered via autocomplete. Silent discoverability bug. Enforced mechanically — see §6.
 
-**Default:** `paths: []` unless the skill genuinely cannot operate outside a scope. For session-lifecycle skills specifically: `paths: []` — no exceptions.
+**Rule:** `paths: []`, no exceptions. `src/tests/tools/command-references.bats` checks it.
 
 ### `agency-skill-version: 2` body structure (the 9 sections)
 

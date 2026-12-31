@@ -361,7 +361,8 @@ _audit_skill() {
   # 3b. Captain-only cross-field consistency (finding #9 / D8 from retro-MAR).
   # Two distinct scoping patterns on v2 skills (as of 2026-04-20 correction):
   #
-  #   (a) Agent-scoped:   paths: .claude/worktrees/**
+  #   (a) Agent-scoped:   paths: .claude/worktrees/** (do not use: it hides the
+  #       skill everywhere, see REFERENCE-SKILL-CONVENTIONS.md)
   #   (b) Unscoped:       paths: []  (universally discoverable)
   #
   # captain-* skills are pattern (b) — the captain session IS the principal's

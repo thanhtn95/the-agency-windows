@@ -177,7 +177,7 @@ Post-merge complete:
 ## What this does NOT do
 
 - **Does not merge the PR itself** — that's `/pr-captain-merge`.
-- **Does not create the PR** — that's `/pr-captain-create` (or agent-side via `/pr-submit` → `/pr-captain-land`).
+- **Does not create the PR** — that's `/pr-captain-land` (after the agent's `/pr-submit`).
 - **Does not rewrite history** — no squash, no rebase, no hard reset.
 - **Does not push directly to main** — version mismatches require follow-up PR, not direct push.
 - **Does not run the quality gate** — QG happened during `/pr-prep` pre-PR.

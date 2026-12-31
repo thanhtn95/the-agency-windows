@@ -207,7 +207,7 @@ esac
 MAIN_CHECKOUT=$(git worktree list 2>/dev/null | head -1 | awk '{print $1}')
 if [[ "$REPO_ROOT" == "$MAIN_CHECKOUT" ]]; then
     echo "submit-for-pr: running in main checkout — this tool is for agent worktrees." >&2
-    echo "  Captain (in main checkout) creates PRs directly via /pr-create." >&2
+    echo "  Captain (in main checkout) creates PRs with /release or ./agency/tools/pr-create." >&2
     exit 1
 fi
 

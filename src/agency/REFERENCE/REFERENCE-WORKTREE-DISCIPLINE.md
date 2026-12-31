@@ -39,7 +39,7 @@ Worktree agents implement features on isolated branches. They build, test, and l
 ### When to Create a Worktree
 
 - **First skeleton of a new project** — always a workstream agent in a worktree, never the captain on master.
-- **New prototype or feature** — always a worktree. Use `/workstream-create` or `/prototype-create` (planned via SPEC-PROVIDER pattern).
+- **New prototype or feature** — always a worktree. Use `/workstream-create` or `/worktree-create`.
 - **Bug fix or small change** — also in the owning agent's worktree. Only framework and coordination files (`agency/`, `.claude/`, handoffs, dispatches) are changed on master.
 - **Dispatch handling** — `iscp-check` notifies the worktree agent automatically. The agent runs `dispatch read <id>` to see the payload. If the payload file is on master, merge master first to access it.
 

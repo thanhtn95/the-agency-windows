@@ -4,8 +4,7 @@ description: Run the full deep quality gate after completing an implementation p
 agency-skill-version: 2
 when_to_use: After completing a full phase of work — all iterations in the phase closed. For iteration boundaries within a phase use /iteration-complete. For final plan delivery use /plan-complete.
 argument-hint: "<phase>: <description>"
-paths:
-  - .claude/worktrees/**
+paths: []
 required_reading:
   - agency/REFERENCE/REFERENCE-QUALITY-GATE.md
   - agency/REFERENCE/REFERENCE-RECEIPT-INFRASTRUCTURE.md

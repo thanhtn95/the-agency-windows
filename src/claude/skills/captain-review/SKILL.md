@@ -2,7 +2,7 @@
 name: captain-review
 description: Captain-only. Review all draft PRs (or a specified PR / project) and generate per-workstream dispatch files routing findings to worktree agents. Formerly `/captain-review` v1 — v2 migration preserves semantics.
 agency-skill-version: 2
-when_to_use: "Captain on master wants to triage the open draft-PR queue — either fleet-wide (`--all` or empty), narrowed to a single PR number, or narrowed to all PRs for one workstream — and push each PR's findings to the owning worktree as a dispatch file. Anti-triggers: do NOT use at iteration/phase boundaries (use /iteration-complete or /phase-complete — those run the full QG with red→green fix cycle); do NOT use for ad-hoc single-agent PR review (use /pr-review); do NOT use to respond to existing review threads (use /pr-respond); do NOT use from a worktree — captain/master only."
+when_to_use: "Captain on master wants to triage the open draft-PR queue — either fleet-wide (`--all` or empty), narrowed to a single PR number, or narrowed to all PRs for one workstream — and push each PR's findings to the owning worktree as a dispatch file. Anti-triggers: do NOT use at iteration/phase boundaries (use /iteration-complete or /phase-complete — those run the full QG with red→green fix cycle); do NOT use for ad-hoc single-agent PR review (use /review-pr); do NOT use to respond to existing review threads (use /pr-respond); do NOT use from a worktree — captain/master only."
 argument-hint: "[<pr-number> | <project-name> | --all]"
 paths: []
 required_reading:
@@ -122,7 +122,7 @@ Stage and commit the review and dispatch files as coordination artifacts via `/g
 
 ## What this does NOT do
 
-- **Does not post comments on GitHub.** Findings route via dispatch, not PR comments. For human-approved PR comments, use `/pr-review`.
+- **Does not post comments on GitHub.** Findings route via dispatch, not PR comments. For human-approved PR comments, use `/review-pr`.
 - **Does not make code changes.** The worktree agent reading the dispatch decides how to act.
 - **Does not run the quality gate.** Boundary gates are `/iteration-complete`, `/phase-complete`, and `/pr-prep`.
 - **Does not merge, close, or re-request review on any PR.** It is a triage pass, not a lifecycle action.
@@ -135,7 +135,7 @@ Stage and commit the review and dispatch files as coordination artifacts via `/g
 ## Related
 
 - `/code-review` — the per-PR review this skill invokes in a loop.
-- `/pr-review` — ad-hoc single-PR review with human-approved comments posted to GitHub.
+- `/review-pr` — ad-hoc single-PR review with human-approved comments posted to GitHub.
 - `/pr-respond` — respond to existing review threads on a PR.
 - `/dispatch` — dispatch lifecycle; the recipient worktree processes what this skill writes.
 - `/captain-sync-all` — fleet-wide sync that often precedes or follows a review pass.
